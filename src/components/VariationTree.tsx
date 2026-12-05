@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { numbered, openingHref, type Openings, type TreeItem } from '../lib/openings'
 import { learnedAny, type Progress } from '../lib/learn'
+import { practicedAny } from '../lib/practice'
 
 /** Nested variations with hairline guides; named entries link to their page, split points preview on the board. */
 export function VariationTree(props: {
@@ -47,6 +48,7 @@ export function VariationTree(props: {
               <span className="vtree-end">
                 {it.node.size > 1 && <span className="mono muted tiny">{it.node.size - (line ? 1 : 0)}</span>}
                 {line && <span className={`vtree-mark mono ${learnedAny(progress, it.node.sans) ? 'done' : ''}`} title={learnedAny(progress, it.node.sans) ? 'Learned' : 'Not learned yet'}>L</span>}
+                {line && <span className={`vtree-mark mono ${practicedAny(progress.practice ?? {}, it.node.sans) ? 'done' : ''}`} title={practicedAny(progress.practice ?? {}, it.node.sans) ? 'Practiced' : 'Not practiced yet'}>P</span>}
               </span>
             </div>
             {isOpen && <VariationTree {...props} items={it.children} depth={depth + 1} />}

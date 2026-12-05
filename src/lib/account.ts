@@ -25,7 +25,7 @@ type Row = {
   my_puzzles: { id: string }[] | null
   my_puzzles_solved: string[] | null
   settings: { reviewDepth?: string; board?: unknown } | null
-  opening_progress?: { learned?: Record<string, number> } | null
+  opening_progress?: Times | null
 }
 
 // ---- Session store ----------------------------------------------------------------
@@ -55,12 +55,23 @@ function localRow(): Row {
   }
 }
 
-type Times = { learned?: Record<string, number> }
+type Tally = { w: number; d: number; l: number }
+type Times = { learned?: Record<string, number>; practice?: { level?: number; results?: Record<string, Record<string, Tally>> } }
 function mergeLatest(a?: Times | null, b?: Times | null): Times | null {
   if (!a && !b) return null
   const learned = { ...a?.learned }
   for (const [k, t] of Object.entries(b?.learned ?? {})) learned[k] = Math.max(learned[k] ?? 0, t)
-  return { ...a, ...b, learned }
+  // Practice results per line and level: keep whichever record has more games.
+  const results: Record<string, Record<string, Tally>> = { ...a?.practice?.results }
+  for (const [k, byLevel] of Object.entries(b?.practice?.results ?? {})) {
+    const merged = { ...results[k] }
+    for (const [lvl, t] of Object.entries(byLevel)) {
+      const o = merged[lvl]
+      if (!o || t.w + t.d + t.l > o.w + o.d + o.l) merged[lvl] = t
+    }
+    results[k] = merged
+  }
+  return { ...a, ...b, learned, practice: { level: b?.practice?.level ?? a?.practice?.level, results } }
 }
 
 /** Combine the account's data with what this browser already has, keeping the most. */

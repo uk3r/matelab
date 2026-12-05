@@ -4,6 +4,7 @@ import { Board } from '../components/Board'
 import { MoveList } from '../components/MoveList'
 import { VariationTree } from '../components/VariationTree'
 import { OpeningLearn } from '../components/OpeningLearn'
+import { OpeningPractice } from '../components/OpeningPractice'
 import { loadProgress } from '../lib/learn'
 import { formatTimeControl, timeClassLabel, useGames } from '../lib/games'
 import { START_FEN } from '../lib/game'
@@ -155,7 +156,7 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
   const node = useMemo(() => nodeAt(data, main.sans)!, [data, main])
   const tree = useMemo(() => variationTree(node), [node])
   const isFamilyOnly = !data.byName.has(name)
-  const [mode, setMode] = useState<'overview' | 'learn'>('overview')
+  const [mode, setMode] = useState<'overview' | 'learn' | 'practice'>('overview')
   const [progress, setProgress] = useState(loadProgress)
 
   // The board shows the main line, or a split point you clicked in the tree ("preview").
@@ -199,10 +200,14 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
     <div className="text-tabs" role="group" aria-label="Mode">
       <button className={mode === 'overview' ? 'on' : ''} onClick={() => setMode('overview')}>Overview</button>
       <button className={mode === 'learn' ? 'on' : ''} onClick={() => setMode('learn')}>Learn</button>
+      <button className={mode === 'practice' ? 'on' : ''} onClick={() => setMode('practice')}>Practice</button>
     </div>
   )
   if (mode === 'learn') {
     return <OpeningLearn data={data} main={main} node={node} name={name} tabs={tabs} active={active} onProgress={setProgress} />
+  }
+  if (mode === 'practice') {
+    return <OpeningPractice data={data} main={main} node={node} name={name} tabs={tabs} active={active} onProgress={setProgress} onReview={(pgn, who) => onLoadPgn(pgn, who, '')} />
   }
 
   return (

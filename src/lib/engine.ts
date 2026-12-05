@@ -65,6 +65,11 @@ export class Engine {
     })
   }
 
+  /** Set a UCI option (e.g. UCI_LimitStrength, UCI_Elo); applies to the next search. */
+  setOption(name: string, value: string | number | boolean) {
+    void this.ready.then(() => this.worker.postMessage(`setoption name ${name} value ${value}`))
+  }
+
   stop() {
     if (this.pending) {
       this.pending.resolve(null)

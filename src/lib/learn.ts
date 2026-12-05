@@ -6,6 +6,7 @@ import { explainWrong } from './explain'
 import { moveToUci } from './game'
 import { formatScore, winPercent } from './review'
 import type { TrieNode } from './openings'
+import type { PracticeData } from './practice'
 
 const side = (c: Color) => (c === 'w' ? 'White' : 'Black')
 const CENTER: Square[] = ['d4', 'e4', 'd5', 'e5']
@@ -198,7 +199,7 @@ export async function findTraps(engine: Engine, fen: string, book: string[], dep
 
 // ---- Progress ------------------------------------------------------------------------
 const KEY = 'matelab.openingProgress'
-export type Progress = { learned: Record<string, number> } // "w:e4 c5 Nf3" → when
+export type Progress = { learned: Record<string, number>; practice?: PracticeData } // learned: "w:e4 c5 Nf3" → when
 const lineKey = (s: Color, sans: string[]) => `${s}:${sans.join(' ')}`
 
 export function loadProgress(): Progress {

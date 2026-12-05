@@ -25,7 +25,7 @@ export default function AboutPage({ repoUrl }: { repoUrl: string | null }) {
         <dl className="facts">
           <dt>Engine</dt><dd><a href="https://stockfishchess.org" target="_blank" rel="noreferrer">Stockfish</a>, GPLv3</dd>
           <dt>Puzzles</dt><dd><a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer">Lichess puzzle database</a>, public domain</dd>
-          <dt>Openings</dt><dd><a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noreferrer">lichess-org/chess-openings</a>, public domain</dd>
+          <dt>Openings</dt><dd><a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noreferrer">lichess-org/chess-openings</a>, public domain; move popularity from the <a href="https://lichess.org/api#tag/Opening-Explorer" target="_blank" rel="noreferrer">Lichess masters explorer</a></dd>
           <dt>Pieces</dt><dd>Colin M.L. Burnett, Armando Hernandez Marroquin, Alexis Luengas, Maurizio Monge, pirouetti, therealqtpi, Nikolay Anzarov, James Faure (GPL, Apache, MIT, AGPL, CC BY)</dd>
           <dt>Rules</dt><dd><a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noreferrer">chess.js</a>, BSD</dd>
           <dt>Board</dt><dd><a href="https://github.com/Clariity/react-chessboard" target="_blank" rel="noreferrer">react-chessboard</a>, MIT</dd>
