@@ -30,8 +30,8 @@ const tierOf = (b: Band): Tier => (b === 'beginner' || b === 'novice' ? 'low' : 
 
 // ---- Material helpers ------------------------------------------------------
 
-const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
-const NAME: Record<PieceSymbol, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
+export const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+export const NAME: Record<PieceSymbol, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
 function materialDiff(chess: Chess, pov: Color) {
   let d = 0
@@ -51,7 +51,7 @@ type LineOutcome = {
  * Play `uci` moves from `fen` until the position goes quiet (no capture or check just
  * made, not escaping check, no capture coming next), and report the material change for `pov`.
  */
-function playLine(fen: string, uci: string[], pov: Color, maxPlies = 10): LineOutcome {
+export function playLine(fen: string, uci: string[], pov: Color, maxPlies = 10): LineOutcome {
   const chess = new Chess(fen)
   const start = materialDiff(chess, pov)
   const out: LineOutcome = { gain: 0, captured: [], lost: [], sans: [], lostAt: -1 }
@@ -82,7 +82,7 @@ function playLine(fen: string, uci: string[], pov: Color, maxPlies = 10): LineOu
 const biggest = (ps: PieceSymbol[]) => ps.slice().sort((a, b) => VALUE[b] - VALUE[a])[0]
 
 /** After `uci` is played from `fen`, which enemy pieces (worth 3+, or the king) does the moved piece attack? */
-function forkTargets(fen: string, uci: string): PieceSymbol[] {
+export function forkTargets(fen: string, uci: string): PieceSymbol[] {
   const chess = new Chess(fen)
   let m: Move
   try {

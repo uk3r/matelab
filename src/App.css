@@ -274,3 +274,22 @@
 @media (max-width: 720px) {
   .recent-list { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Puzzle feedback: ✓ / ✕ badges, progress pips, move notes, walk-through */
+.square-badge.ok { background: var(--cls-best); color: var(--badge-ink); }
+.square-badge.bad { background: var(--cls-blunder); color: var(--badge-ink); }
+.puzzle-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.pips { display: inline-flex; gap: 4px; flex: none; }
+.pip { width: 12px; height: 4px; border-radius: 1px; background: var(--rule-strong); }
+.pip.ok { background: var(--cls-best); }
+.pip.missed { background: var(--cls-blunder); opacity: 0.6; }
+.move-note .margin-note { border-left-width: 2px; }
+.move-note.ok .label, .move-note.ok .margin-note { border-left-color: var(--cls-best); }
+.move-note.ok .label { color: var(--cls-best); }
+.move-note.bad .label { color: var(--cls-blunder); }
+.move-note.bad .margin-note { border-left-color: var(--cls-blunder); }
+.walkthrough { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.walkthrough li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; font-size: 0.875rem; line-height: 1.4; }
+.walkthrough li.reply { color: var(--mu); }
+.walk-move { font-size: 0.8rem; padding-top: 1px; }
+.walk-text { font-family: var(--serif); font-style: italic; font-size: 1.02rem; }

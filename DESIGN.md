@@ -163,3 +163,11 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 
 **2026-12-04: bigger board, stronger highlight (approved)**
 - The step controls moved from under the board to the top of the report column, next to "← Games". The masthead is 52px tall, the page padding 16px and the board column gaps 8px. Right-click highlights use `--sq-mark`.
+
+**2026-12-04: puzzle feedback and explanations (approved)**
+- **Correct move:** a green ✓ badge (`--cls-best`) on the destination square and a green tint on the move. "Correct, keep going." until the last move, then "Solved."
+- **Wrong move:** a red ✕ badge (`--cls-blunder`) and red tint for 0.9s, then the piece slides back. Input is locked meanwhile.
+- **Progress pips:** next to the puzzle headline, 12×4px bars, one per move to find (only when there's more than one). They're `--rule-strong` when empty, `--cls-best` when found and faded `--cls-blunder` when missed after Show solution.
+- **Move note:** above the actions in the report column. A label "Correct · Rxd5" or "Not quite · Kh7" in the class color sits over a serif italic margin note with a 2px rule in the same color.
+- **Walk-through:** in the Result section, every move of the solution. Your moves get an explanation in serif italic; replies are muted mono.
+- **Explanation rules** (`lib/explain.ts`), in priority order: mate → promotion → forced mate (≤4) → fork → winning capture or sequence (counting the final recapture) → sacrifice → favorable trade when ahead → check → material won later → "only move that keeps the advantage". Wrong moves get a depth-12 Stockfish reply and are described as allowing mate, dropping a piece, a bad grab, "playable but weaker" or "lets the advantage slip". The text never names the correct move.

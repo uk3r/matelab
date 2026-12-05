@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { Chess, type Move } from 'chess.js'
 import { Board } from '../components/Board'
+import { Engine } from '../lib/engine'
+import { explainCorrect, explainWrong } from '../lib/explain'
 import {
   THEMES, loadMyPuzzles, loadMySolved, loadStats, markMySolved, pickPuzzle, recordAttempt, themeLabel,
   type Puzzle, type PuzzleStats,
@@ -36,6 +38,12 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
   const [hintUsed, setHintUsed] = useState(false)
   const [delta, setDelta] = useState<number | null>(null)
   const [progressMsg, setProgressMsg] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<{ square: string; ok: boolean } | null>(null) // ✓ / ✕ badge on the moved-to square
+  const [note, setNote] = useState<{ ok: boolean; san: string; text: string } | null>(null) // why the last move was right or wrong
+  const locked = useRef(false) // true while a wrong move is shown before it slides back
+  const engineRef = useRef<Engine | null>(null) // quick look at wrong moves, created on first use
+  const puzzleId = useRef<string | null>(null)
+  const [foundCount, setFoundCount] = useState(0) // your moves found so far (progress pips)
 
   const recorded = useRef(false)
   const timer = useRef<number | undefined>(undefined)
@@ -60,6 +68,11 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
     setHintUsed(false)
     setDelta(null)
     setProgressMsg(null)
+    setFeedback(null)
+    setNote(null)
+    setFoundCount(0)
+    locked.current = false
+    puzzleId.current = p.id
     if (p.source === 'lichess') {
       setStatus('opponent')
       timer.current = window.setTimeout(() => {
@@ -124,7 +137,10 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
     void next('rated', theme)
   }, [theme, next])
 
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(() => () => {
+    window.clearTimeout(timer.current)
+    engineRef.current?.terminate()
+  }, [])
 
   // ---- Results ------------------------------------------------------------------
   const finish = (solved: boolean) => {
@@ -142,7 +158,7 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
 
   // ---- Playing moves ------------------------------------------------------------
   const onPieceDrop = ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
-    if (!puzzle || !targetSquare || (status !== 'yourTurn' && status !== 'wrong')) return false
+    if (!puzzle || !targetSquare || locked.current || (status !== 'yourTurn' && status !== 'wrong')) return false
     const c = new Chess(fen)
     let mv: Move
     try {
@@ -155,10 +171,29 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
     const correct = uci === expected || (mv.from + mv.to === expected.slice(0, 4)) || c.isCheckmate()
 
     if (!correct) {
+      // Show the wrong move with a red ✕ for a moment, then slide the piece back.
       finish(false)
+      locked.current = true
+      const before = fen
+      const prevLast = lastMove
+      const id = puzzle.id
+      setFen(c.fen())
+      setLastMove(mv)
+      setFeedback({ square: mv.to, ok: false })
       setStatus('wrong')
       setProgressMsg(null)
-      return false
+      setNote({ ok: false, san: mv.san, text: '' })
+      engineRef.current ??= new Engine()
+      void engineRef.current.analyze(c.fen(), { depth: 12 }).then((lines) => {
+        if (puzzleId.current === id) setNote({ ok: false, san: mv.san, text: explainWrong(before, uci, lines) })
+      })
+      timer.current = window.setTimeout(() => {
+        setFen(before)
+        setLastMove(prevLast)
+        setFeedback(null)
+        locked.current = false
+      }, 900)
+      return true
     }
 
     let nextFen = c.fen()
@@ -167,6 +202,9 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
     setFen(nextFen)
     setLastMove(mv)
     setHint(null)
+    setFeedback({ square: mv.to, ok: true })
+    setFoundCount((n) => n + 1)
+    setNote({ ok: true, san: mv.san, text: explainCorrect(fen, puzzle.moves.slice(step)) })
     const idx = step + 1
     if (idx >= puzzle.moves.length || c.isCheckmate()) {
       finish(true)
@@ -176,12 +214,13 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
     }
     setStep(idx)
     setStatus('opponent')
-    setProgressMsg('Correct! Keep going…')
+    setProgressMsg('Correct, keep going.')
     timer.current = window.setTimeout(() => {
       const r = applyUci(nextFen, puzzle.moves[idx])
       if (!r) return
       setFen(r.fen)
       setLastMove(r.move)
+      setFeedback(null)
       setStep(idx + 1)
       setStatus('yourTurn')
     }, 500)
@@ -198,7 +237,10 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
     if (!puzzle) return
     finish(false)
     window.clearTimeout(timer.current)
+    locked.current = false
     setHint(null)
+    setFeedback(null)
+    setNote(null)
     setStatus('failed')
     let f = fen
     let i = step
@@ -220,12 +262,49 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
   const squareStyles = useMemo(() => {
     const s: Record<string, React.CSSProperties> = {}
     if (lastMove) {
-      s[lastMove.from] = { backgroundImage: 'linear-gradient(color-mix(in srgb, var(--sq-hi) 45%, transparent), color-mix(in srgb, var(--sq-hi) 45%, transparent))' }
-      s[lastMove.to] = { backgroundImage: 'linear-gradient(color-mix(in srgb, var(--sq-hi) 75%, transparent), color-mix(in srgb, var(--sq-hi) 75%, transparent))' }
+      // Your move tints green when right and red when wrong; other moves use the brass highlight.
+      const base = feedback ? (feedback.ok ? 'var(--cls-best)' : 'var(--cls-blunder)') : 'var(--sq-hi)'
+      const tint = (pct: number) => ({ backgroundImage: `linear-gradient(color-mix(in srgb, ${base} ${pct}%, transparent), color-mix(in srgb, ${base} ${pct}%, transparent))` })
+      s[lastMove.from] = tint(45)
+      s[lastMove.to] = tint(75)
     }
     if (hint) s[hint] = { boxShadow: 'inset 0 0 0 3px var(--brass)' }
     return s
-  }, [lastMove, hint])
+  }, [lastMove, hint, feedback])
+
+  const squareRenderer = useCallback(
+    ({ square, children }: { square: string; children?: React.ReactNode }) => (
+      <div style={{ position: 'relative', width: '100%', height: '100%', ...squareStyles[square] }}>
+        {children}
+        {feedback?.square === square && (
+          <span className={`square-badge ${feedback.ok ? 'ok' : 'bad'}`} aria-label={feedback.ok ? 'Correct' : 'Wrong'}>
+            {feedback.ok ? '✓' : '✕'}
+          </span>
+        )}
+      </div>
+    ),
+    [squareStyles, feedback],
+  )
+
+  // Progress pips: one per move you have to find.
+  const offset = puzzle?.source === 'lichess' ? 1 : 0
+  const yourMoves = puzzle ? puzzle.moves.map((_, i) => i).filter((i) => i >= offset && (i - offset) % 2 === 0) : []
+
+  // When it's over: the whole combination, your moves explained, replies shown.
+  const walkthrough = useMemo(() => {
+    if (!puzzle || (status !== 'solved' && status !== 'failed')) return []
+    let f = offset ? (applyUci(puzzle.fen, puzzle.moves[0])?.fen ?? puzzle.fen) : puzzle.fen
+    const out: { san: string; text: string | null }[] = []
+    for (let i = offset; i < puzzle.moves.length; i++) {
+      const yours = (i - offset) % 2 === 0
+      const text = yours ? explainCorrect(f, puzzle.moves.slice(i)) : null
+      const r = applyUci(f, puzzle.moves[i])
+      if (!r) break
+      out.push({ san: (r.move.color === 'b' ? '…' : '') + r.move.san, text })
+      f = r.fen
+    }
+    return out
+  }, [puzzle, status, offset])
 
   const done = status === 'solved' || status === 'failed'
   const recent = stats.history.slice(0, 20)
@@ -252,7 +331,16 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
           <span className="label brass">
             {puzzle ? `${puzzle.source === 'mine' ? 'From your game' : `Puzzle ${puzzle.id}`} · ${sideName} to move` : 'Puzzle'}
           </span>
-          <p className="headline" aria-live="polite">{headline[status]}</p>
+          <div className="puzzle-head-row">
+            <p className="headline" aria-live="polite">{headline[status]}</p>
+            {yourMoves.length > 1 && (
+              <span className="pips" aria-label={`${foundCount} of ${yourMoves.length} moves found`}>
+                {yourMoves.map((i, n) => (
+                  <span key={i} className={`pip ${n < foundCount ? 'ok' : status === 'failed' ? 'missed' : ''}`} />
+                ))}
+              </span>
+            )}
+          </div>
         </div>
         <div className="board-wrap puzzle-board">
           <div className="board">
@@ -261,7 +349,7 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
                 position: fen,
                 boardOrientation: solver === 'w' ? 'white' : 'black',
                 onPieceDrop,
-                squareStyles,
+                squareRenderer,
                 allowDrawingArrows: true,
               }}
             />
@@ -332,6 +420,12 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
                 <p className="margin-note">{puzzle.note}</p>
               </div>
             )}
+            {note && !done && (
+              <div className={`note move-note ${note.ok ? 'ok' : 'bad'}`} aria-live="polite">
+                <div className="label">{note.ok ? 'Correct' : 'Not quite'} · {note.san}</div>
+                <p className="margin-note">{note.text || 'Checking the reply…'}</p>
+              </div>
+            )}
             <div className="actions">
               <button onClick={showHint} disabled={done || status === 'opponent' || !!hint}>Hint</button>
               <button onClick={showSolution} disabled={done}>Show solution</button>
@@ -349,6 +443,16 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
                   <span className={`result-delta ${delta >= 0 ? 'gain' : 'loss'}`}>
                     {delta >= 0 ? '+' : '−'}{Math.abs(delta)}
                   </span>
+                )}
+                {walkthrough.length > 0 && (
+                  <ol className="walkthrough">
+                    {walkthrough.map((w, i) => (
+                      <li key={i} className={w.text ? 'yours' : 'reply'}>
+                        <span className="mono walk-move">{w.san}</span>
+                        {w.text && <span className="walk-text">{w.text.replace(/^\S+ /, '')}</span>}
+                      </li>
+                    ))}
+                  </ol>
                 )}
                 <dl className="facts">
                   {delta !== null && (<><dt>Your rating</dt><dd className="mono">{stats.rating}</dd></>)}
