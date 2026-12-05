@@ -171,3 +171,8 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 - **Move note:** above the actions in the report column. A label "Correct · Rxd5" or "Not quite · Kh7" in the class color sits over a serif italic margin note with a 2px rule in the same color.
 - **Walk-through:** in the Result section, every move of the solution. Your moves get an explanation in serif italic; replies are muted mono.
 - **Explanation rules** (`lib/explain.ts`), in priority order: mate → promotion → forced mate (≤4) → fork → winning capture or sequence (counting the final recapture) → sacrifice → favorable trade when ahead → check → material won later → "only move that keeps the advantage". Wrong moves get a depth-12 Stockfish reply and are described as allowing mate, dropping a piece, a bad grab, "playable but weaker" or "lets the advantage slip". The text never names the correct move.
+
+**2026-12-04: accounts (approved, email link only)**
+- **Top bar:** "Sign in" in serif `--mu`, right-aligned before the theme toggle. When signed in it becomes a 30px circle with a brass hairline and the email's initial, which fills brass on hover. It opens the Account page.
+- **Account page** (the same 640px column): signed out, it shows "Sign in or create an account.", a margin note and an email form ("Send sign-in link"), then "Check your inbox." Signed in, it shows "Your account.", the email in a facts list, the Chess.com username form and a Sign out button.
+- **Data:** `supabase/schema.sql` holds one `user_data` row per user, with RLS limiting each user to their own row. `lib/account.ts` merges the row into localStorage before the app renders, pushes changes to synced keys 0.8s later, and on sign-out clears this browser's copy.

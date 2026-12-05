@@ -1,5 +1,6 @@
 import { RecentGames } from '../components/RecentGames'
 import { useGames } from '../lib/games'
+import { useSession } from '../lib/account'
 import { loadMyPuzzles, loadMySolved, loadStats } from '../lib/puzzles'
 
 type Dest = 'review' | 'puzzles' | 'mistakes' | 'account'
@@ -16,6 +17,7 @@ function greeting() {
 /** The front page: one centered column, the sections as a ruled index, then your latest games. */
 export default function HomePage({ onOpen, onLoadPgn }: Props) {
   const { username, games, loading, error } = useGames()
+  const session = useSession()
   const stats = loadStats()
   const solved = loadMySolved()
   const mistakes = loadMyPuzzles().filter((p) => !solved.has(p.id)).length
@@ -56,7 +58,7 @@ export default function HomePage({ onOpen, onLoadPgn }: Props) {
         </div>
         {!username ? (
           <p className="body">
-            <button className="link" onClick={() => onOpen('account')}>Create an account</button>
+            <button className="link" onClick={() => onOpen('account')}>{session ? 'Link your Chess.com account' : 'Create an account'}</button>
             <span className="muted"> to see your recent games here.</span>
           </p>
         ) : loading && !games.length ? (

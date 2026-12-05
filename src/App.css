@@ -18,7 +18,18 @@
 }
 .nav button:hover { color: var(--tx); }
 .nav button.on { color: var(--tx); border-bottom-color: var(--brass); }
-.theme-toggle { margin-left: auto; color: var(--mu); }
+.account-chip {
+  margin-left: auto; border: none; padding: 2px 0; background: none; border-radius: 0;
+  font-family: var(--serif); font-size: 18px; font-weight: 500; color: var(--mu);
+}
+.account-chip:hover { color: var(--tx); border: none; }
+.account-chip.in {
+  width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid var(--brass);
+  color: var(--brass); font-size: 17px; line-height: 1;
+}
+.account-chip.in:hover { background: var(--brass); color: var(--on-brass); border-color: var(--brass); }
+.theme-toggle { color: var(--mu); }
+.account-signout { align-self: flex-start; }
 
 :root { --board-size: min(100%, calc(100vh - 110px), 1000px); } /* board + eval bar fill the height under the masthead */
 

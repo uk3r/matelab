@@ -5,6 +5,7 @@ import AccountPage from './pages/AccountPage'
 import ReviewPage, { type ReviewHandle } from './pages/ReviewPage'
 import PuzzlesPage, { type PuzzlesHandle } from './pages/PuzzlesPage'
 import { currentTheme, setTheme, type Theme } from './lib/theme'
+import { useSession } from './lib/account'
 import './App.css'
 
 type Tab = 'home' | 'review' | 'puzzles' | 'account'
@@ -18,6 +19,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home')
   const reviewRef = useRef<ReviewHandle>(null)
   const puzzlesRef = useRef<PuzzlesHandle>(null)
+  const session = useSession()
   const [puzzleTheme, setPuzzleTheme] = useState('all')
   const [theme, setThemeState] = useState<Theme>(currentTheme)
 
@@ -42,6 +44,14 @@ export default function App() {
             </span>
           ))}
         </nav>
+        <button
+          className={`account-chip ${session ? 'in' : ''}`}
+          onClick={() => setTab('account')}
+          aria-label={session ? `Account: ${session.user.email}` : 'Sign in'}
+          title={session ? session.user.email : 'Sign in'}
+        >
+          {session ? (session.user.email ?? '?')[0].toUpperCase() : 'Sign in'}
+        </button>
         <button
           className="ghost theme-toggle"
           onClick={toggleTheme}

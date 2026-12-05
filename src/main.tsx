@@ -8,8 +8,8 @@ import '@fontsource/archivo/500.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import './index.css'
-import App from './App.tsx'
 import { initTheme } from './lib/theme'
+import { initAccount } from './lib/account'
 
 initTheme()
 
@@ -20,6 +20,11 @@ for (const key of Object.keys(localStorage)) {
   if (localStorage.getItem(renamed) === null) localStorage.setItem(renamed, localStorage.getItem(key)!)
   localStorage.removeItem(key)
 }
+
+// Load the signed-in account's data into this browser first, then start the app
+// (App is imported afterwards because some modules read saved data as they load).
+await initAccount()
+const { default: App } = await import('./App.tsx')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

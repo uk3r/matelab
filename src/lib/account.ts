@@ -1,0 +1,141 @@
+// Accounts: email-link sign-in, and keeping each user's saved data in their private row.
+//
+// The app keeps reading and writing localStorage as before. When signed in, this module
+// (1) on page load merges the account's row into localStorage before the app renders, and
+// (2) pushes any later change to a synced key up to the account, a moment after it happens.
+import { useSyncExternalStore } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from './supabase'
+
+// localStorage key → user_data column (or a field inside `settings`).
+const KEYS = {
+  user: 'matelab.chesscomUser',
+  stats: 'matelab.puzzleStats',
+  mine: 'matelab.myPuzzles',
+  solved: 'matelab.myPuzzlesSolved',
+  depth: 'matelab.reviewDepth',
+} as const
+const SYNCED = new Set<string>(Object.values(KEYS))
+
+type Row = {
+  chesscom_username: string | null
+  puzzle_stats: { played?: number } | null
+  my_puzzles: { id: string }[] | null
+  my_puzzles_solved: string[] | null
+  settings: { reviewDepth?: string } | null
+}
+
+// ---- Session store ----------------------------------------------------------------
+let session: Session | null = null
+const listeners = new Set<() => void>()
+const emit = () => listeners.forEach((l) => l())
+
+export function useSession(): Session | null {
+  return useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => session)
+}
+
+// ---- Local storage helpers (the original setItem, so our own writes don't trigger a push) ---
+const rawSet = Storage.prototype.setItem
+const getJson = <T,>(k: string): T | null => {
+  try { return JSON.parse(localStorage.getItem(k) ?? 'null') as T } catch { return null }
+}
+const setLocal = (k: string, v: string | null) => (v === null ? localStorage.removeItem(k) : rawSet.call(localStorage, k, v))
+
+function localRow(): Row {
+  return {
+    chesscom_username: localStorage.getItem(KEYS.user),
+    puzzle_stats: getJson(KEYS.stats),
+    my_puzzles: getJson(KEYS.mine),
+    my_puzzles_solved: getJson(KEYS.solved),
+    settings: { reviewDepth: localStorage.getItem(KEYS.depth) ?? undefined },
+  }
+}
+
+/** Combine the account's data with what this browser already has, keeping the most. */
+function merge(cloud: Row, local: Row): Row {
+  const byId = new Map<string, { id: string }>()
+  for (const p of [...(cloud.my_puzzles ?? []), ...(local.my_puzzles ?? [])]) if (!byId.has(p.id)) byId.set(p.id, p)
+  return {
+    chesscom_username: cloud.chesscom_username || local.chesscom_username,
+    // Puzzle stats aren't additive: keep whichever record has more puzzles played.
+    puzzle_stats: (cloud.puzzle_stats?.played ?? -1) >= (local.puzzle_stats?.played ?? -1) ? cloud.puzzle_stats : local.puzzle_stats,
+    my_puzzles: [...byId.values()],
+    my_puzzles_solved: [...new Set([...(cloud.my_puzzles_solved ?? []), ...(local.my_puzzles_solved ?? [])])],
+    settings: { ...local.settings, ...cloud.settings },
+  }
+}
+
+function writeLocal(r: Row) {
+  setLocal(KEYS.user, r.chesscom_username)
+  setLocal(KEYS.stats, r.puzzle_stats ? JSON.stringify(r.puzzle_stats) : null)
+  setLocal(KEYS.mine, r.my_puzzles ? JSON.stringify(r.my_puzzles) : null)
+  setLocal(KEYS.solved, r.my_puzzles_solved ? JSON.stringify(r.my_puzzles_solved) : null)
+  setLocal(KEYS.depth, r.settings?.reviewDepth ?? null)
+}
+
+// ---- Pushing changes ----------------------------------------------------------------
+let pushTimer: number | undefined
+async function push() {
+  if (!session) return
+  const { error } = await supabase.from('user_data').upsert({ user_id: session.user.id, ...localRow(), updated_at: new Date().toISOString() })
+  if (error) console.warn('MateLab: could not save to your account.', error.message)
+}
+function schedulePush() {
+  window.clearTimeout(pushTimer)
+  pushTimer = window.setTimeout(() => void push(), 800)
+}
+
+// Any app write to a synced key schedules a push (no changes needed where the app saves).
+Storage.prototype.setItem = function (key: string, value: string) {
+  rawSet.call(this, key, value)
+  if (this === localStorage && SYNCED.has(key) && session) schedulePush()
+}
+
+// ---- Start-up ----------------------------------------------------------------------
+/**
+ * Runs before the app renders: picks up a session (including one arriving from an emailed
+ * sign-in link) and merges the account's saved data into this browser. Gives up after a few
+ * seconds so the app still opens offline.
+ */
+export async function initAccount() {
+  const work = (async () => {
+    const { data } = await supabase.auth.getSession()
+    session = data.session
+    if (!session) return
+    const { data: row, error } = await supabase.from('user_data').select('*').eq('user_id', session.user.id).maybeSingle()
+    if (error) return console.warn('MateLab: could not load your account.', error.message)
+    const merged = row ? merge(row as Row, localRow()) : localRow()
+    writeLocal(merged)
+    await push() // creates the row on first sign-in, and saves anything this browser added
+  })()
+  await Promise.race([work, new Promise((r) => setTimeout(r, 4000))])
+
+  supabase.auth.onAuthStateChange((event, s) => {
+    const was = session?.user.id
+    session = s
+    emit()
+    // Signed in or out in another tab (e.g. the tab the email link opened): reload to match.
+    if (event === 'SIGNED_IN' && s && was !== s.user.id) location.reload()
+    if (event === 'SIGNED_OUT' && was) {
+      for (const k of SYNCED) localStorage.removeItem(k)
+      location.reload()
+    }
+  })
+}
+
+/** Sends the sign-in email. The link brings the user back to this page, signed in. */
+export async function sendSignInLink(email: string): Promise<string | null> {
+  const { error } = await supabase.auth.signInWithOtp({
+    email: email.trim(),
+    options: { emailRedirectTo: window.location.origin, shouldCreateUser: true },
+  })
+  return error ? error.message : null
+}
+
+/** Signs out and clears this browser's copy of the account's data (it stays in the account). */
+export async function signOut() {
+  await push()
+  await supabase.auth.signOut()
+  for (const k of SYNCED) localStorage.removeItem(k)
+  location.reload()
+}
