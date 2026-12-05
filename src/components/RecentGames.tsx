@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Chess } from 'chess.js'
 import { Board } from './Board'
 import { resultFor, type ChessComGame } from '../lib/chesscom'
-import { formatTimeControl } from '../lib/games'
+import { formatTimeControl, timeClassLabel } from '../lib/games'
 
 /** A position from after the opening (move 10 on), picked from the game's URL so it stays the same each visit. */
 function snapshotFen(pgn: string, seed: string): string {
@@ -43,7 +43,8 @@ function Recent({ game, me, onOpen }: { game: ChessComGame; me: string; onOpen: 
           <span className="game-main">
             <span className="game-opp">{opp.username} <span className="mono muted small">{opp.rating}</span></span>
             <span className="game-meta mono">
-              {game.time_class} · {formatTimeControl(game.time_control)} · {new Date(game.end_time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+              {timeClassLabel(game.time_class)} · {formatTimeControl(game.time_control)} · {new Date(game.end_time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+              {!game.rated && <span className="casual-tag">Casual</span>}
             </span>
           </span>
         </span>

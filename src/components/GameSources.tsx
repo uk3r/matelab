@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { resultFor, type ChessComGame } from '../lib/chesscom'
-import { byTimeControl, formatTimeControl, loadGames, useGames } from '../lib/games'
+import { byTimeControl, formatTimeControl, loadGames, timeClassLabel, useGames } from '../lib/games'
 
 type Props = {
   onLoadPgn: (pgn: string, perspective?: string, url?: string) => void
@@ -43,6 +43,7 @@ export function GameSources({ onLoadPgn, activeUrl, onEmptyBoard }: Props) {
             </span>
             <span className="game-meta mono">
               {opp.rating} · {formatTimeControl(g.time_control)} · {new Date(g.end_time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+              {!g.rated && <span className="casual-tag">Casual</span>}
             </span>
           </span>
         </button>
@@ -81,7 +82,7 @@ export function GameSources({ onLoadPgn, activeUrl, onEmptyBoard }: Props) {
         return (
           <section key={key} className="tc-section">
             <div className="tc-head">
-              <span className="tc-title">{key[0].toUpperCase() + key.slice(1)}</span>
+              <span className="tc-title">{timeClassLabel(key)}</span>
               <span className="mono muted small">{list.length} games</span>
             </div>
             <ol className="gamelist">{(open ? list : list.slice(0, SHOWN)).map(row)}</ol>

@@ -232,6 +232,7 @@
 .tc-section { display: flex; flex-direction: column; margin-top: 16px; }
 .tc-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--brass); }
 .tc-title { font-family: var(--serif); font-size: 27px; font-weight: 500; line-height: 1.1; }
+.casual-tag { margin-left: 8px; padding: 0 4px; border: 1px solid var(--rule-strong); border-radius: 2px; font-size: 10.5px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mu); }
 .tc-more { align-self: flex-start; margin-top: 8px; font-size: 0.875rem; }
 
 /* Home: three recent games, each with a board */

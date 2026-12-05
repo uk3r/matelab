@@ -33,17 +33,20 @@ export async function loadGames(username: string) {
 // A saved username loads its games as soon as the app opens.
 if (state.username) void loadGames(state.username)
 
-/** Chess.com time control to a short label: "180+2" → "3+2", "30" → "30s", "1/86400" → "1 day". */
+/** Chess.com time control in words: "180+2" → "3 min + 2 sec", "30" → "30 sec", "1/86400" → "1 day per move". */
 export function formatTimeControl(tc: string): string {
   const daily = tc.match(/^1\/(\d+)$/)
   if (daily) {
     const days = Math.round(Number(daily[1]) / 86400)
-    return `${days} day${days === 1 ? '' : 's'}`
+    return `${days} day${days === 1 ? '' : 's'} per move`
   }
   const [base, inc] = tc.split('+').map(Number)
-  const b = base >= 60 ? `${base / 60}` : `${base}s`
-  return inc ? `${b}+${inc}` : b
+  const b = base >= 60 ? `${base / 60} min` : `${base} sec`
+  return inc ? `${b} + ${inc} sec` : b
 }
+
+/** "rapid" → "Rapid". */
+export const timeClassLabel = (tc: string) => tc[0].toUpperCase() + tc.slice(1)
 
 const ORDER = ['bullet', 'blitz', 'rapid', 'daily']
 

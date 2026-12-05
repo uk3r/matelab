@@ -146,3 +146,6 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 
 **2026-12-04: game picker and recent games (approved with changes)**
 - Review opens to a game picker with time-control sections ordered by how much you play each. Home shows the 3 latest games with mini boards, or a create-account link when signed out.
+
+**2026-12-04: time control labels (approved)**
+- Time controls are spelled out ("10 min", "3 min + 2 sec", "30 sec", "1 day per move"). Home puts the capitalized type in front ("Rapid · 10 min · Dec 4"); picker rows show only the length, since the section names the type. Unrated games get a small uppercase "Casual" tag (hairline border, `--mu`).
