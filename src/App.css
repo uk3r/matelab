@@ -334,3 +334,7 @@
 .swatch-label { font-size: 0.8rem; color: var(--mu); text-align: center; }
 .swatch.on .swatch-label, .piece-set.on .swatch-label { color: var(--tx); }
 .setting-name { min-width: 88px; }
+button.danger { color: var(--red); }
+button.danger:hover { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+.site-footer { display: flex; gap: 16px; align-items: baseline; padding-top: 16px; border-top: 1px solid var(--rule); }
+.site-footer button { font-size: 0.875rem; }

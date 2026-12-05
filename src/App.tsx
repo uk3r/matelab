@@ -3,13 +3,17 @@ import { Moon, Sun } from 'lucide-react'
 import HomePage from './pages/HomePage'
 import AccountPage from './pages/AccountPage'
 import SettingsPage from './pages/SettingsPage'
+import AboutPage from './pages/AboutPage'
 import ReviewPage, { type ReviewHandle } from './pages/ReviewPage'
 import PuzzlesPage, { type PuzzlesHandle } from './pages/PuzzlesPage'
 import { currentTheme, setTheme, type Theme } from './lib/theme'
 import { signOut, useSession } from './lib/account'
 import './App.css'
 
-type Tab = 'home' | 'review' | 'puzzles' | 'account' | 'settings'
+type Tab = 'home' | 'review' | 'puzzles' | 'account' | 'settings' | 'about'
+
+// The public source code (AGPL). Set once the repository exists.
+const REPO_URL: string | null = null
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Home' },
   { key: 'review', label: 'Review' },
@@ -102,6 +106,7 @@ export default function App() {
       </div>
       {tab === 'account' && <AccountPage onDone={() => setTab('home')} />}
       {tab === 'settings' && <SettingsPage />}
+      {tab === 'about' && <AboutPage repoUrl={REPO_URL} />}
       <div className="page" hidden={tab !== 'review'}>
         <ReviewPage
           ref={reviewRef}

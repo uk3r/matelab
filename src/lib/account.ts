@@ -134,6 +134,20 @@ export async function sendSignInLink(email: string): Promise<string | null> {
   return error ? error.message : null
 }
 
+/** Erases the account's saved data row, then signs out and clears this browser's copy. */
+export async function deleteMyData(): Promise<string | null> {
+  if (!session) return null
+  const id = session.user.id
+  window.clearTimeout(pushTimer)
+  session = null // stop any further pushes recreating the row
+  const { error } = await supabase.from('user_data').delete().eq('user_id', id)
+  if (error) return error.message
+  await supabase.auth.signOut()
+  for (const k of SYNCED) localStorage.removeItem(k)
+  location.reload()
+  return null
+}
+
 /** Signs out and clears this browser's copy of the account's data (it stays in the account). */
 export async function signOut() {
   await push()

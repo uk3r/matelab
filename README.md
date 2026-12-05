@@ -1,32 +1,40 @@
-# React + TypeScript + Vite
+# MateLab
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A chess training site: review your Chess.com games with Stockfish, explained at your level; solve rated puzzles
+and puzzles made from your own mistakes; and (soon) build and drill an opening repertoire.
 
-Currently, two official plugins are available:
+Everything runs in your browser. Stockfish analyses on your own device, and accounts (email sign-in) keep your
+puzzle rating, puzzles and settings in sync across devices.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run it locally
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Then open http://localhost:5173.
+
+## How it's built
+
+- React + TypeScript + Vite
+- [chess.js](https://github.com/jhlywa/chess.js) for the rules, [react-chessboard](https://github.com/Clariity/react-chessboard) for the board
+- [Stockfish](https://stockfishchess.org/) 19 (WebAssembly build) for analysis, one engine per CPU core during reviews
+- [Supabase](https://supabase.com/) for email-link sign-in and per-user data (Row Level Security; see `supabase/schema.sql`)
+- Design system: [DESIGN.md](DESIGN.md)
+
+## Credits
+
+- **Stockfish:** the Stockfish developers, GPLv3
+- **Puzzles:** the [Lichess puzzle database](https://database.lichess.org/#puzzles), CC0
+- **Opening names:** [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), CC0
+- **Piece sets:** see [public/pieces/CREDITS.md](public/pieces/CREDITS.md) (GPLv2+, Apache 2.0, MIT, AGPLv3+, CC BY 4.0)
+- **Fonts:** Cormorant Garamond, Archivo and IBM Plex Mono, SIL Open Font License
+- **Chess.com data:** via the public [Chess.com Published-Data API](https://www.chess.com/news/view/published-data-api)
+
+MateLab is not affiliated with Chess.com or Lichess.
+
+## License
+
+[GNU AGPL-3.0](LICENSE). You may use, change and share this code; if you run a modified version as a website,
+you must offer its source code to its users.

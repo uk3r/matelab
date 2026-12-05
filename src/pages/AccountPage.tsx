@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { sendSignInLink, signOut, useSession } from '../lib/account'
+import { deleteMyData, sendSignInLink, signOut, useSession } from '../lib/account'
 import { loadGames, useGames } from '../lib/games'
 
 /** Account page: email-link sign-in when signed out; your details and Chess.com link when signed in. */
@@ -91,7 +91,19 @@ function SignedIn({ email, onDone }: { email: string; onDone: () => void }) {
         </form>
         {error && <p className="error small">{error}</p>}
       </section>
-      <button className="account-signout" onClick={() => void signOut()}>Sign out</button>
+      <div className="actions">
+        <button className="account-signout" onClick={() => void signOut()}>Sign out</button>
+        <button
+          className="ghost danger"
+          onClick={async () => {
+            if (!window.confirm('Delete your saved MateLab data (puzzle rating, puzzles, settings, Chess.com link) from your account? This can’t be undone.')) return
+            const err = await deleteMyData()
+            if (err) window.alert(`Couldn’t delete: ${err}`)
+          }}
+        >
+          Delete my data
+        </button>
+      </div>
     </main>
   )
 }

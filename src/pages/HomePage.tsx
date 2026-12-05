@@ -3,7 +3,7 @@ import { useGames } from '../lib/games'
 import { useSession } from '../lib/account'
 import { loadMyPuzzles, loadMySolved, loadStats } from '../lib/puzzles'
 
-type Dest = 'review' | 'puzzles' | 'mistakes' | 'account'
+type Dest = 'review' | 'puzzles' | 'mistakes' | 'account' | 'about'
 type Props = {
   onOpen: (dest: Dest) => void
   onLoadPgn: (pgn: string, perspective?: string, url?: string) => void
@@ -69,6 +69,11 @@ export default function HomePage({ onOpen, onLoadPgn }: Props) {
           <RecentGames games={games} me={username.toLowerCase()} onLoadPgn={onLoadPgn} />
         )}
       </section>
+
+      <footer className="site-footer">
+        <button className="link" onClick={() => onOpen('about')}>About, credits &amp; privacy</button>
+        <span className="label">Free and open-source · AGPL-3.0</span>
+      </footer>
     </main>
   )
 }
