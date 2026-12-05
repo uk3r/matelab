@@ -1,0 +1,137 @@
+# MateLab design system
+
+The look is "Clubhouse + Scoresheet": the fonts and backgrounds of a members' chess club (a serif type, espresso or linen grounds, brass accents, coach notes set like a book) on a walnut board, with moves kept in a scoresheet table. Every page and component follows this file. When code and this file disagree, fix one of them on purpose; don't let them drift apart.
+
+Sources: `src/index.css` (tokens and base controls), `src/App.css` (layout and components), `src/components/Board.tsx` (board), `src/lib/review.ts` and `src/components/ClassMark.tsx` (move classes).
+
+---
+
+## 1. Principles
+
+- **Print, not app.** Use hairline rules, type and whitespace instead of cards, shadows and pills. No gradients, no glows, no rounded "bubbles".
+- **Brass is the only accent.** Use it for the current or selected item, links, primary actions and good outcomes. Red is only for errors and losses.
+- **Serif speaks, mono records.** The serif (Cormorant) is for things a person would say: headlines, the wordmark, big numbers. Mono (Plex Mono) is for data: moves, ratings, evals, labels. The sans (Archivo) is for body text and controls.
+- **Both themes always.** Every color comes from a token, so dark and light change together.
+
+## 2. Color tokens
+
+These are set on `[data-theme]` on `<html>`. Dark is the default, and `prefers-color-scheme` decides the first visit.
+
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `--bg` | `#17110d` espresso | `#f3ebde` linen | page background |
+| `--bg-sunk` | `#110c09` | `#eadfcd` | inputs, textareas |
+| `--row-hi` | `#241910` | `#ece0cb` | hovered or current row |
+| `--tx` | `#efe4d2` | `#2a1c12` | main text |
+| `--mu` | `#a8957d` | `#76614e` | secondary text, labels, inactive tabs |
+| `--faint` | `#6f604f` | `#b4a18b` | decoration only (nav "·") |
+| `--rule` | `#33261d` | `#e0d2bd` | hairline dividers, input borders |
+| `--rule-strong` | `#4c3a2b` | `#cbb698` | button borders, scrollbars |
+| `--brass` | `#c8a04a` | `#94701f` | accent (see Principles) |
+| `--on-brass` | `#17110d` | `#fbf6ec` | text on brass fills |
+| `--red` | `#e0614f` | `#b03a2b` | wrong answers, losses, rating drops |
+| `--sq-light` | `#d9bf94` | `#ecd6ae` | light squares |
+| `--sq-dark` | `#8b5e3c` | `#a8784f` | dark squares |
+| `--sq-hi` | `#c9a74f` | `#d9b75a` | last-move tint (mixed with transparent) |
+| `--eval-white` / `--eval-black` | `#efe4d2` / `#0d0907` | `#fbf6ec` / `#2a1c12` | eval bar, eval graph, piece-color dots |
+
+| `--badge-ink` | `#fff` | `#fff` | text on the move-class badge |
+| `--arrow-best` | green, 85% | darker green, 82% | "best was" arrow |
+| `--arrow-engine` | blue, 80% | darker blue, 78% | live engine arrow |
+
+**Move classes:** tokens `--cls-*` (light-mode values are darker for contrast on linen). `CLASS_INFO` in `review.ts` refers to the tokens, and `ClassMark.tsx` draws the marks. Colors follow meaning: blue-green = brilliant, blue = great, greens = good moves (lighter means weaker), brown = book, gray = forced, yellow → orange → red = errors, rose = missed win.
+
+| Class | Token | Dark | Light | Mark | Meaning |
+|---|---|---|---|---|---|
+| Brilliant | `--cls-brilliant` | `#2bb3a3` | `#12877a` | !! | A sound sacrifice (best or nearly best) when the game wasn't already won |
+| Great | `--cls-great` | `#5b93d6` | `#2f65ad` | ! | The only good move, or one that swings the result |
+| Best | `--cls-best` | `#6fb04e` | `#3f8a26` | ★ | The engine's top move |
+| Excellent | `--cls-excellent` | `#8dbb63` | `#5a8f2e` | thumbs-up icon | Loses under 2% winning chances |
+| Good | `--cls-good` | `#a3b483` | `#6f8250` | check icon | Loses 2–5% |
+| Book | `--cls-book` | `#b08a5e` | `#8a6436` | open-book icon | Known opening theory (Lichess chess-openings list, `public/openings.json`) |
+| Forced | `--cls-forced` | `#8f8679` | `#776e62` | □ | The only legal move |
+| Inaccuracy | `--cls-inaccuracy` | `#e3b62e` | `#a87f00` | ?! | Loses 5–10% |
+| Mistake | `--cls-mistake` | `#e7832f` | `#c0581a` | ? | Loses 10–20% |
+| Miss | `--cls-miss` | `#e0604a` | `#b8402c` | × | Fails to punish the opponent's error |
+| Missed win | `--cls-missed-win` | `#d0507a` | `#a8325c` | − | Lets a forced mate or decisive shot go |
+| Blunder | `--cls-blunder` | `#d9362b` | `#a91f17` | ?? | Loses 20% or more |
+
+Icons are lucide line icons drawn in the class color, never emoji. The scoresheet marks Brilliant, Great, Inaccuracy and the four error classes; the tally lists all twelve. Errors (`ERROR_CLASSES`: mistake, miss, missed win, blunder) get the scoresheet rule, graph dots and coaching.
+
+## 3. Typography
+
+| Role | Font | Size and weight | Where |
+|---|---|---|---|
+| Wordmark | Cormorant Garamond | 26px / 600 | masthead |
+| Big number | Cormorant | 64px (rating), 44px (rating change) / 500 | puzzles |
+| Headline, accuracy, lesson count | Cormorant | 27px / 500, line-height 1.1 | move note, puzzle status, player rows, lessons |
+| Nav, W/L/½ | Cormorant | 18px / 500–600 | masthead tabs, game list |
+| Margin note | Cormorant *italic* | 1.08rem | coach tip, beside a brass rule |
+| Body | Archivo | 15px root; **0.8 / 0.875 / 0.95rem** only | notes, lists |
+| Controls and inputs | Archivo | 0.875rem / 500 | buttons, inputs |
+| Label | IBM Plex Mono | 10.5px / uppercase / 0.09em tracking / `--mu` | section heads and table headers: always the `.label` class |
+| Data | Plex Mono | 0.8rem | moves, ratings, evals, metadata |
+
+**Serif scale:** 18 / 27 / 44 / 64px. **Body scale:** 0.8 / 0.875 / 0.95rem. Don't add new sizes.
+| Board coordinates | Plex Mono | 10px / 500, in the opposite square's color | board edges |
+
+The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 400 and 500; Plex Mono 400 and 500. Don't use a weight that isn't loaded.
+
+## 4. Spacing and shape
+
+- **Scale:** 4 / 8 / 12 / 16 / 24 / 36px for every gap, padding and margin. 1–2px is allowed only for hairline nudges.
+- **Page:** masthead padding 16px × 24px. Grid padding 24px 24px 36px with 36px column gaps.
+- **Column rhythm:** the report column stacks sections 24px apart; the sidebar uses 12px gaps, plus 16px above each new section head.
+- **Section head:** a label above a 1px `--rule` line (8px below the text, 12px margin under the line).
+- **Rows:** game rows have 8px vertical padding, scoresheet cells 4px × 8px, theme rows 4px.
+- **Radius:** 2px for buttons, inputs and the board; 1px for small swatches (eval bar, ticks, piece dots); fully round only for the error badge and graph dots.
+- **Lines:** 1px hairlines everywhere. Brass rules mark what's selected (see Section 6).
+
+## 5. Board and pieces
+
+- **Library:** react-chessboard 5 (`Board.tsx` wrapper). Rules come from chess.js; analysis from Stockfish 19 lite (single-thread WASM, one worker per core during review).
+- **Squares:** `--sq-light` and `--sq-dark` (walnut). 2px board radius.
+- **Pieces:** cburnett SVGs in `public/pieces/cburnett/` (GPLv2+/BSD/GFDL), with no drop shadow.
+- **Animation:** 180ms everywhere (set once in `Board.tsx`).
+- **Last move:** `--sq-hi` mixed with transparent. Brilliant, great, inaccuracy and error moves are tinted in their class color instead. A round badge with the class mark (`--badge-ink` on the class color) sits on the top-right corner of the destination square.
+- **Hint square:** 3px brass inset ring.
+- **Eval bar:** 14px wide on the board's left, with a vertical mono label at 9px.
+- **Board size:** one token, `--board-size: min(100%, 100vh − 220px, 700px)` (`App.css`), used by the board, the player rows and the puzzle header.
+
+## 6. Components and states
+
+**Buttons** (`index.css`)
+- Default: transparent, 1px `--rule-strong` border, 2px radius, 6px × 14px padding; the border turns brass on hover.
+- `.primary`: brass fill with `--on-brass` text. Use one per area, for the main action only.
+- `.ghost`: no border; the icon or text turns brass on hover (board controls, theme toggle).
+- `.link`: bare brass text, underlined on hover.
+- Disabled: 45% opacity.
+
+**Selection patterns** (all brass)
+- *Underline* for tabs: masthead nav, `.text-tabs`.
+- *Left rule* for list items, always **2px**: `.theme-index`, `.game-row.on` and the margin note in brass; scoresheet error rows in the class color.
+- *Fill* for the current move: `.ss-move.on`, `.variation-moves button.on`.
+
+**Inputs:** `--bg-sunk` background, 1px `--rule` border, 2px radius, and a 1px brass outline on focus.
+
+**Text blocks:** `.note` (label → headline → body → margin note); `.facts` (a `dl` grid of muted terms and values); `.tally` (a mono table).
+
+**Icons:** lucide-react at the default stroke width, colored `--mu`, turning `--tx` on hover.
+
+## 7. Layout
+
+- **Masthead:** wordmark, then a 28px brass rule, then the serif nav (separated by "·"), with the theme toggle pushed to the right.
+- **Three columns (≥1181px):** `260px | minmax(380px,1fr) | 400px`. The sidebar holds sources or filters, the center holds the board, and the right column holds the report. Both side columns are sticky and scroll on their own.
+- **≤1180px:** one column (`minmax(0,1fr)`) in the order sidebar → board → report, with nothing sticky.
+- **≤520px:** the masthead wraps and the brass rule is hidden.
+- Both pages stay mounted; switching tabs only hides them.
+
+---
+
+## 8. Decisions log
+
+**2026-12-04: audit fixes (all approved)**
+- Kept **react-chessboard** rather than chessground; it handles custom pieces and square colors.
+- Move-class and arrow colors became theme tokens. The class set grew to 12 (Brilliant, Book, Forced and Missed win were added), with line-icon marks instead of "!?" and emoji.
+- Type, spacing, rule-width and board-size scales were set (Sections 3–5). Tables use `.label`. Removed the `!important`s, the inline margin and the unused tokens. Darkened light-mode `--mu` to about 5:1 contrast.
+- The sticky offset needed no change: the masthead only wraps at ≤520px, where nothing is sticky.

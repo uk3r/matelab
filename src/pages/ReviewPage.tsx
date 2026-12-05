@@ -3,8 +3,9 @@ import { Chess, type Move } from 'chess.js'
 import { ArrowDownUp, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Engine, CORES, type EngineLine } from '../lib/engine'
 import { START_FEN, fenAt, moveNumberLabel, parsePgn, uciLineToSan, type GameData } from '../lib/game'
-import { CLASS_INFO, CLASS_ORDER, formatScore, reviewGame, winPercent, type Classification, type GameReview } from '../lib/review'
+import { CLASS_INFO, CLASS_ORDER, ERROR_CLASSES, formatScore, reviewGame, winPercent, type Classification, type GameReview } from '../lib/review'
 import { Board } from '../components/Board'
+import { ClassMark } from '../components/ClassMark'
 import { BAND_INFO, bandFor, coachMove, gameLessons, puzzlesFromGame } from '../lib/coach'
 import { saveMyPuzzles, themeLabel } from '../lib/puzzles'
 import { EvalBar } from '../components/EvalBar'
@@ -13,6 +14,9 @@ import { MoveList } from '../components/MoveList'
 import { GameSources } from '../components/GameSources'
 
 const EMPTY_GAME: GameData = { headers: {}, startFen: START_FEN, moves: [] }
+/** Classes that need no "best was" arrow, and classes that tint the board in their own color. */
+const NO_BETTER: Classification[] = ['brilliant', 'great', 'best', 'book', 'forced']
+const TINTED: Classification[] = ['brilliant', 'great', 'inaccuracy', ...ERROR_CLASSES]
 const LIVE_DEPTH = 24
 
 const DEPTHS = { fast: 14, standard: 18, deep: 22 } as const
@@ -199,12 +203,14 @@ export default function ReviewPage({ active, onPractice }: Props) {
 
   const arrows = useMemo(() => {
     const out: { startSquare: string; endSquare: string; color: string }[] = []
-    if (currentMoveReview && currentMoveReview.bestUci && !['best', 'great'].includes(currentMoveReview.cls)) {
+    // Arrow colors are theme tokens; the board draws SVG, so resolve them to real colors.
+    const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+    if (currentMoveReview && currentMoveReview.bestUci && !NO_BETTER.includes(currentMoveReview.cls)) {
       const u = currentMoveReview.bestUci
-      out.push({ startSquare: u.slice(0, 2), endSquare: u.slice(2, 4), color: 'rgba(96, 128, 62, 0.88)' })
+      out.push({ startSquare: u.slice(0, 2), endSquare: u.slice(2, 4), color: token('--arrow-best') })
     } else if (engineOn && lines[0]?.pv[0]) {
       const u = lines[0].pv[0]
-      out.push({ startSquare: u.slice(0, 2), endSquare: u.slice(2, 4), color: 'rgba(62, 92, 128, 0.82)' })
+      out.push({ startSquare: u.slice(0, 2), endSquare: u.slice(2, 4), color: token('--arrow-engine') })
     }
     return out
   }, [currentMoveReview, engineOn, lines])
@@ -215,7 +221,7 @@ export default function ReviewPage({ active, onPractice }: Props) {
     // Tint with a gradient overlay so it layers on top of the square's own color.
     const overlay = (c: string) => ({ backgroundImage: `linear-gradient(${c}, ${c})` })
     // Errors tint in their own color; everything else uses the board's brass highlight.
-    const err = currentMoveReview && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(currentMoveReview.cls)
+    const err = currentMoveReview && TINTED.includes(currentMoveReview.cls)
     const base = err ? CLASS_INFO[currentMoveReview!.cls].color : 'var(--sq-hi)'
     const mix = (pct: number) => `color-mix(in srgb, ${base} ${pct}%, transparent)`
     s[lastMove.from] = overlay(mix(45))
@@ -230,7 +236,7 @@ export default function ReviewPage({ active, onPractice }: Props) {
         {children}
         {square === badgeSquare && currentMoveReview && (
           <span className="square-badge" style={{ background: CLASS_INFO[currentMoveReview.cls].color }}>
-            {CLASS_INFO[currentMoveReview.cls].symbol}
+            <ClassMark cls={currentMoveReview.cls} size={12} />
           </span>
         )}
       </div>
@@ -260,7 +266,7 @@ export default function ReviewPage({ active, onPractice }: Props) {
 
   const coachName = h[coachSide === 'w' ? 'White' : 'Black'] ?? (coachSide === 'w' ? 'White' : 'Black')
   const cls = currentMoveReview?.cls
-  const showBetter = !!currentMoveReview?.bestSan && cls !== 'best' && cls !== 'great'
+  const showBetter = !!currentMoveReview?.bestSan && !!cls && !NO_BETTER.includes(cls)
 
   return (
     <main className="layout">
@@ -347,6 +353,7 @@ export default function ReviewPage({ active, onPractice }: Props) {
             <p className="headline">
               {h.White ?? 'White'} <span className="muted">vs</span> {h.Black ?? 'Black'}
             </p>
+            {review.opening && <p className="margin-note">{review.opening}</p>}
             <p className="muted small">Step through the moves, or click a move on the scoresheet. Errors are marked in the margin.</p>
           </div>
         )}
@@ -438,15 +445,15 @@ export default function ReviewPage({ active, onPractice }: Props) {
               <thead>
                 <tr>
                   <th />
-                  <th>{h.White ?? 'White'}</th>
-                  <th>{h.Black ?? 'Black'}</th>
+                  <th className="label">{h.White ?? 'White'}</th>
+                  <th className="label">{h.Black ?? 'Black'}</th>
                 </tr>
               </thead>
               <tbody>
                 {CLASS_ORDER.map((c) => (
                   <tr key={c}>
                     <td>
-                      <span className="tally-mark" style={{ color: CLASS_INFO[c].color }}>{CLASS_INFO[c].symbol}</span>
+                      <span className="tally-mark" style={{ color: CLASS_INFO[c].color }}><ClassMark cls={c} /></span>
                       {CLASS_INFO[c].label}
                     </td>
                     <td>{review.white.counts[c] || '–'}</td>
@@ -503,7 +510,11 @@ export default function ReviewPage({ active, onPractice }: Props) {
 
 function headlineFor(cls: Classification, san: string): string {
   switch (cls) {
+    case 'brilliant': return `${san}! A sound sacrifice.`
     case 'great': return `${san}, the only move that holds.`
+    case 'book': return `${san} is known opening theory.`
+    case 'forced': return `${san} was the only legal move.`
+    case 'missedWin': return `${san} lets a win slip away.`
     case 'best': return `${san} is the engine’s first choice.`
     case 'excellent': return `${san} is a strong move.`
     case 'good': return `${san} keeps things steady.`

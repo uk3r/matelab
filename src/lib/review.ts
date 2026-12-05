@@ -3,30 +3,68 @@ import { analyzeMany, type EngineLine, type Score } from './engine'
 import { fenAt, moveToUci, uciLineToSan, type GameData } from './game'
 
 export type Classification =
+  | 'brilliant'
   | 'great'
   | 'best'
   | 'excellent'
   | 'good'
+  | 'book'
+  | 'forced'
   | 'inaccuracy'
   | 'mistake'
   | 'miss'
+  | 'missedWin'
   | 'blunder'
 
-export const CLASS_INFO: Record<Classification, { label: string; color: string; symbol: string }> = {
-  // Muted, ink-like colors that read on both the espresso and linen themes.
-  great: { label: 'Great', color: '#5f86b8', symbol: '!' },
-  best: { label: 'Best', color: '#7d9a55', symbol: '★' },
-  excellent: { label: 'Excellent', color: '#8c9e62', symbol: '!?' },
-  good: { label: 'Good', color: '#9a8f78', symbol: '·' },
-  inaccuracy: { label: 'Inaccuracy', color: '#c39a3f', symbol: '?!' },
-  mistake: { label: 'Mistake', color: '#cc7638', symbol: '?' },
-  miss: { label: 'Miss', color: '#c25d48', symbol: '×' },
-  blunder: { label: 'Blunder', color: '#c8402c', symbol: '??' },
+/** Colors are theme tokens (--cls-* in index.css). `icon` marks are drawn by ClassMark. */
+export const CLASS_INFO: Record<Classification, { label: string; color: string; symbol: string; icon?: 'thumbs' | 'check' | 'book' }> = {
+  brilliant: { label: 'Brilliant', color: 'var(--cls-brilliant)', symbol: '!!' },
+  great: { label: 'Great', color: 'var(--cls-great)', symbol: '!' },
+  best: { label: 'Best', color: 'var(--cls-best)', symbol: '★' },
+  excellent: { label: 'Excellent', color: 'var(--cls-excellent)', symbol: '', icon: 'thumbs' },
+  good: { label: 'Good', color: 'var(--cls-good)', symbol: '', icon: 'check' },
+  book: { label: 'Book', color: 'var(--cls-book)', symbol: '', icon: 'book' },
+  forced: { label: 'Forced', color: 'var(--cls-forced)', symbol: '□' },
+  inaccuracy: { label: 'Inaccuracy', color: 'var(--cls-inaccuracy)', symbol: '?!' },
+  mistake: { label: 'Mistake', color: 'var(--cls-mistake)', symbol: '?' },
+  miss: { label: 'Miss', color: 'var(--cls-miss)', symbol: '×' },
+  missedWin: { label: 'Missed win', color: 'var(--cls-missed-win)', symbol: '−' },
+  blunder: { label: 'Blunder', color: 'var(--cls-blunder)', symbol: '??' },
 }
 
 export const CLASS_ORDER: Classification[] = [
-  'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder',
+  'brilliant', 'great', 'best', 'excellent', 'good', 'book', 'forced',
+  'inaccuracy', 'mistake', 'miss', 'missedWin', 'blunder',
 ]
+
+/** Classes that count as errors (tinted square, scoresheet rule, graph dot, lessons). */
+export const ERROR_CLASSES: Classification[] = ['mistake', 'miss', 'missedWin', 'blunder']
+
+const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+
+let bookPromise: Promise<Record<string, string | 1>> | null = null
+function loadBook() {
+  bookPromise ??= fetch('/openings.json').then((r) => r.json()).catch(() => ({}))
+  return bookPromise
+}
+const bookKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
+
+/** The moved piece is left where the opponent can win it: a real sacrifice, not a trade. */
+function isSacrifice(fenBefore: string, uci: string): boolean {
+  const c = new Chess(fenBefore)
+  const piece = c.get(uci.slice(0, 2) as never)
+  if (!piece || VALUE[piece.type] < 3) return false
+  const captured = c.get(uci.slice(2, 4) as never)
+  let mv
+  try { mv = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' }) } catch { return false }
+  if ((captured ? VALUE[captured.type] : 0) >= VALUE[piece.type]) return false
+  const them = c.turn()
+  const attackers = c.attackers(mv.to, them)
+  if (!attackers.length) return false
+  const defended = c.attackers(mv.to, piece.color).length > 0
+  const cheapest = Math.min(...attackers.map((sq) => VALUE[c.get(sq)!.type] || 100))
+  return !defended || cheapest < VALUE[piece.type]
+}
 
 export type PositionEval = {
   score: Score // White's point of view; { mate: 0 } means the game is over by checkmate
@@ -52,6 +90,7 @@ export type GameReview = {
   white: PlayerSummary
   black: PlayerSummary
   depth: number
+  opening?: string // "ECO Name" of the last named book position reached
 }
 
 /** Winning chances (0–100) for White from an engine score; the same curve Lichess uses. */
@@ -119,8 +158,13 @@ export async function reviewGame(
   const fens = Array.from({ length: game.moves.length + 1 }, (_, i) => fenAt(game, i))
   const terminal = fens.map(terminalEval)
   const toAnalyze = fens.map((f, i) => (terminal[i] ? null : f)).filter((f): f is string => !!f)
-  const raw = await analyzeMany(toAnalyze, { depth, multiPv: 2 }, (d) => onProgress(d, toAnalyze.length), signal)
+  const [raw, book] = await Promise.all([
+    analyzeMany(toAnalyze, { depth, multiPv: 2 }, (d) => onProgress(d, toAnalyze.length), signal),
+    loadBook(),
+  ])
   if (signal.cancelled) return null
+  let inBook = true
+  let opening: string | undefined
 
   let k = 0
   const positions: PositionEval[] = fens.map((_, i) => terminal[i] ?? toPositionEval(raw[k++]))
@@ -149,6 +193,21 @@ export async function reviewGame(
     const prev = moves[i - 1]
     if (prev && (prev.cls === 'mistake' || prev.cls === 'blunder') && drop >= 10 && after >= 40) cls = 'miss'
 
+    // A "missed win": a forced mate or a decisive shot was there and the move let it go.
+    const mateWasOn = pos.score.mate !== undefined && pos.score.mate !== 0 && (pos.score.mate > 0) === (mover === 'w')
+    if ((mateWasOn && after < 90) || (before >= 90 && after < 70 && drop >= 20)) cls = 'missedWin'
+
+    // "Brilliant": a sound sacrifice (best or nearly best) when the game wasn't already won.
+    if ((isBest || drop < 2) && before < 90 && after >= 45 && isSacrifice(fens[i], moveToUci(mv))) cls = 'brilliant'
+
+    // "Forced" (only legal move) and "Book" (still in known theory) override the rest.
+    if (new Chess(fens[i]).moves().length === 1) cls = 'forced'
+    const entry = inBook ? book[bookKey(fens[i + 1])] : undefined
+    if (entry) {
+      cls = 'book'
+      if (typeof entry === 'string') opening = entry
+    } else inBook = false
+
     moves.push({
       cls,
       drop,
@@ -165,5 +224,6 @@ export async function reviewGame(
     white: summarize(moves, movers, 'w'),
     black: summarize(moves, movers, 'b'),
     depth,
+    opening,
   }
 }

@@ -305,7 +305,6 @@ export default function PuzzlesPage({ active, theme, onThemeChange }: Props) {
                 onPieceDrop,
                 squareStyles,
                 allowDrawingArrows: true,
-                animationDurationInMs: 200,
               }}
             />
           </div>
@@ -352,7 +351,7 @@ export default function PuzzlesPage({ active, theme, onThemeChange }: Props) {
                     <><dt>Themes</dt><dd>{puzzle.themes.filter((t) => t !== 'mine').map(themeLabel).join(', ')}</dd></>
                   )}
                 </dl>
-                <p className="small" style={{ marginTop: 12 }}>
+                <p className="small result-link">
                   {puzzle.source === 'lichess' ? (
                     <a href={`https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer">View on Lichess ↗</a>
                   ) : puzzle.gameUrl ? (

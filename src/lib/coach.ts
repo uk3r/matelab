@@ -2,7 +2,7 @@
 // in a way that fits the player's level. Pure rules, no AI service needed.
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { fenAt, moveToUci, uciLineToSan, type GameData } from './game'
-import type { GameReview, MoveReview } from './review'
+import { ERROR_CLASSES, type GameReview, type MoveReview } from './review'
 import type { Puzzle } from './puzzles'
 
 // ---- Rating bands ----------------------------------------------------------
@@ -280,9 +280,9 @@ function tipFor(m: Motif, tier: Tier): Tip {
 
 /** Which move labels deserve coaching at each level (lower ratings: only the big ones). */
 const COACHED: Record<Tier, MoveReview['cls'][]> = {
-  low: ['blunder', 'mistake', 'miss'],
-  mid: ['blunder', 'mistake', 'miss', 'inaccuracy'],
-  high: ['blunder', 'mistake', 'miss', 'inaccuracy'],
+  low: ['blunder', 'missedWin', 'mistake', 'miss'],
+  mid: ['blunder', 'missedWin', 'mistake', 'miss', 'inaccuracy'],
+  high: ['blunder', 'missedWin', 'mistake', 'miss', 'inaccuracy'],
 }
 const OPENING_KINDS: MotifKind[] = ['earlyQueen', 'kingWalk', 'samePieceTwice', 'edgePawn']
 
@@ -327,7 +327,7 @@ export function puzzlesFromGame(game: GameData, review: GameReview, side: Color)
     if (mv.color !== side) return
     const r = review.moves[i]
     const pos = review.positions[i]
-    if (!['blunder', 'mistake', 'miss'].includes(r.cls) || !pos.bestUci || pos.secondWin === undefined) return
+    if (!ERROR_CLASSES.includes(r.cls) || !pos.bestUci || pos.secondWin === undefined) return
     const pov = (w: number) => (side === 'w' ? w : 100 - w)
     if (pov(pos.win) - pov(pos.secondWin) < 12) return // several good moves: not a fair puzzle
     const motifs = detectMotifs(game, review, i)

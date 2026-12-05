@@ -1,4 +1,4 @@
-import { CLASS_INFO, type GameReview } from '../lib/review'
+import { CLASS_INFO, ERROR_CLASSES, type GameReview } from '../lib/review'
 
 type Props = { review: GameReview; ply: number; onSelect: (ply: number) => void }
 
@@ -27,7 +27,7 @@ export function EvalGraph({ review, ply, onSelect }: Props) {
       </svg>
       {/* Error marks sit in HTML so they stay round when the graph stretches. */}
       {review.moves.map((m, i) =>
-        m.cls === 'blunder' || m.cls === 'mistake' || m.cls === 'miss' ? (
+        ERROR_CLASSES.includes(m.cls) || m.cls === 'brilliant' ? (
           <span
             key={i}
             className="evalgraph-dot"

@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import type { Move } from 'chess.js'
-import { CLASS_INFO, type GameReview } from '../lib/review'
+import { CLASS_INFO, ERROR_CLASSES, type Classification, type GameReview } from '../lib/review'
+import { ClassMark } from './ClassMark'
 
 type Props = {
   moves: Move[]
@@ -10,8 +11,8 @@ type Props = {
   dimmed: boolean
 }
 
-const MARKED = new Set(['great', 'inaccuracy', 'mistake', 'miss', 'blunder'])
-const ERRORS = new Set(['mistake', 'miss', 'blunder'])
+const MARKED = new Set<Classification>(['brilliant', 'great', 'inaccuracy', ...ERROR_CLASSES])
+const ERRORS = new Set<Classification>(ERROR_CLASSES)
 
 /** The game as a tournament scoresheet: numbered rows, White and Black columns, errors in the margin. */
 export function MoveList({ moves, ply, review, onSelect, dimmed }: Props) {
@@ -36,9 +37,9 @@ export function MoveList({ moves, ply, review, onSelect, dimmed }: Props) {
       <td className="ss-cell">
         <button ref={active ? activeRef : undefined} className={`ss-move ${active ? 'on' : ''}`} onClick={() => onSelect(i + 1)}>
           {moves[i].san}
-          {mark && (
-            <span className="ss-mark" style={{ color: mark.color }} title={mark.label}>
-              {mark.symbol}
+          {mark && r && (
+            <span className="ss-mark" style={{ '--mark': mark.color } as CSSProperties} title={mark.label}>
+              <ClassMark cls={r.cls} />
             </span>
           )}
         </button>
@@ -51,9 +52,9 @@ export function MoveList({ moves, ply, review, onSelect, dimmed }: Props) {
       <table>
         <thead>
           <tr>
-            <th className="ss-no">No.</th>
-            <th>White</th>
-            <th>Black</th>
+            <th className="ss-no label">No.</th>
+            <th className="label">White</th>
+            <th className="label">Black</th>
           </tr>
         </thead>
         <tbody>
@@ -62,7 +63,7 @@ export function MoveList({ moves, ply, review, onSelect, dimmed }: Props) {
             const errColor = err !== undefined && err !== null && review ? CLASS_INFO[review.moves[err].cls].color : undefined
             const current = row.some((i) => i !== null && !dimmed && ply === i + 1)
             return (
-              <tr key={r} className={current ? 'current' : ''} style={errColor ? { boxShadow: `inset 3px 0 0 ${errColor}` } : undefined}>
+              <tr key={r} className={current ? 'current' : ''} style={errColor ? { boxShadow: `inset 2px 0 0 ${errColor}` } : undefined}>
                 <td className="ss-no">{firstNumber + r}</td>
                 {cell(row[0])}
                 {cell(row[1])}
