@@ -1,0 +1,47 @@
+:root {
+  --bg: #1d1f1c;
+  --panel: #262924;
+  --panel-2: #2f332c;
+  --border: #3a3f36;
+  --text: #e6e6df;
+  --muted: #9a9d92;
+  --accent: #7fae5a;
+  --accent-2: #5f8f3e;
+  --danger: #e06c5f;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: dark;
+  font-size: 15px;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+
+button, .button {
+  font: inherit;
+  border: 1px solid transparent;
+  background: var(--accent-2);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+button:hover, .button:hover { background: var(--accent); }
+button:disabled { opacity: 0.6; cursor: default; }
+button.secondary, .button.secondary { background: var(--panel-2); border-color: var(--border); color: var(--text); }
+button.secondary:hover, .button.secondary:hover { background: #383d34; }
+
+input, textarea {
+  font: inherit;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  width: 100%;
+}
+input[type='checkbox'] { width: auto; }
