@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { Chess, type Move } from 'chess.js'
 import { Board } from '../components/Board'
 import {
@@ -6,9 +6,10 @@ import {
   type Puzzle, type PuzzleStats,
 } from '../lib/puzzles'
 
-type Props = { active: boolean; theme: string; onThemeChange: (t: string) => void }
 type Status = 'loading' | 'empty' | 'opponent' | 'yourTurn' | 'wrong' | 'solved' | 'failed'
 type Mode = 'rated' | 'mine'
+export type PuzzlesHandle = { openMode: (m: Mode) => void }
+type Props = { active: boolean; theme: string; onThemeChange: (t: string) => void; ref?: Ref<PuzzlesHandle> }
 
 function applyUci(fen: string, uci: string): { fen: string; move: Move } | null {
   const c = new Chess(fen)
@@ -20,7 +21,7 @@ function applyUci(fen: string, uci: string): { fen: string; move: Move } | null 
   }
 }
 
-export default function PuzzlesPage({ active, theme, onThemeChange }: Props) {
+export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props) {
   const [mode, setMode] = useState<Mode>('rated')
   const [stats, setStats] = useState<PuzzleStats>(loadStats)
   const [mine, setMine] = useState<Puzzle[]>(loadMyPuzzles)
@@ -104,6 +105,15 @@ export default function PuzzlesPage({ active, theme, onThemeChange }: Props) {
       void next()
     }
   }, [active, next])
+
+  // Home's "Your mistakes" opens this page straight into that mode.
+  useImperativeHandle(ref, () => ({
+    openMode: (m: Mode) => {
+      started.current = true
+      setMode(m)
+      void next(m)
+    },
+  }), [next])
 
   // A theme picked elsewhere (e.g. "Practice" in a review) loads a matching puzzle.
   const lastTheme = useRef(theme)
@@ -237,7 +247,29 @@ export default function PuzzlesPage({ active, theme, onThemeChange }: Props) {
 
   return (
     <main className="layout">
-      <aside className="sidebar">
+      <section className="center">
+        <div className={`puzzle-head ${status}`}>
+          <span className="label brass">
+            {puzzle ? `${puzzle.source === 'mine' ? 'From your game' : `Puzzle ${puzzle.id}`} · ${sideName} to move` : 'Puzzle'}
+          </span>
+          <p className="headline" aria-live="polite">{headline[status]}</p>
+        </div>
+        <div className="board-wrap puzzle-board">
+          <div className="board">
+            <Board
+              options={{
+                position: fen,
+                boardOrientation: solver === 'w' ? 'white' : 'black',
+                onPieceDrop,
+                squareStyles,
+                allowDrawingArrows: true,
+              }}
+            />
+          </div>
+        </div>
+      </section>
+
+      <aside className="report">
         <div className="section-head">
           <span className="label">Puzzles</span>
         </div>
@@ -267,7 +299,7 @@ export default function PuzzlesPage({ active, theme, onThemeChange }: Props) {
             <div className="section-head">
               <span className="label">Themes</span>
             </div>
-            <ul className="theme-index">
+            <ul className="theme-index inline">
               {THEMES.map((t) => (
                 <li key={t.key}>
                   <button
@@ -287,31 +319,6 @@ export default function PuzzlesPage({ active, theme, onThemeChange }: Props) {
             These don’t change your puzzle rating.
           </p>
         )}
-      </aside>
-
-      <section className="center">
-        <div className={`puzzle-head ${status}`}>
-          <span className="label brass">
-            {puzzle ? `${puzzle.source === 'mine' ? 'From your game' : `Puzzle ${puzzle.id}`} · ${sideName} to move` : 'Puzzle'}
-          </span>
-          <p className="headline" aria-live="polite">{headline[status]}</p>
-        </div>
-        <div className="board-wrap puzzle-board">
-          <div className="board">
-            <Board
-              options={{
-                position: fen,
-                boardOrientation: solver === 'w' ? 'white' : 'black',
-                onPieceDrop,
-                squareStyles,
-                allowDrawingArrows: true,
-              }}
-            />
-          </div>
-        </div>
-      </section>
-
-      <aside className="report">
         {status === 'empty' && mode === 'mine' && (
           <div className="note">
             <p className="body">Open <strong>Review</strong>, load your Chess.com games and review a few. Your clear-cut mistakes appear here as puzzles.</p>

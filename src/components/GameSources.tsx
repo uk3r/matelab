@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { fetchRecentGames, resultFor, type ChessComGame } from '../lib/chesscom'
 
 type Props = {
-  onLoadPgn: (pgn: string, perspective?: string) => void
+  onLoadPgn: (pgn: string, perspective?: string, url?: string) => void
   activeUrl: string | null
 }
 
@@ -40,7 +40,7 @@ export function GameSources({ onLoadPgn, activeUrl }: Props) {
 
 
   return (
-    <aside className="sidebar">
+    <section className="sources">
       <div className="section-head">
         <span className="label">Your Chess.com games</span>
       </div>
@@ -70,7 +70,7 @@ export function GameSources({ onLoadPgn, activeUrl }: Props) {
           const res = resultFor(g, me)
           return (
             <li key={g.url}>
-              <button className={`game-row ${activeUrl === g.url ? 'on' : ''}`} onClick={() => g.pgn && onLoadPgn(g.pgn, me)}>
+              <button className={`game-row ${activeUrl === g.url ? 'on' : ''}`} onClick={() => g.pgn && onLoadPgn(g.pgn, me, g.url)}>
                 <span className={`game-result ${res}`} title={res}>{res === 'win' ? 'W' : res === 'loss' ? 'L' : '½'}</span>
                 <span className="game-main">
                   <span className="game-opp">
@@ -124,6 +124,6 @@ export function GameSources({ onLoadPgn, activeUrl }: Props) {
           </button>
         </div>
       )}
-    </aside>
+    </section>
   )
 }

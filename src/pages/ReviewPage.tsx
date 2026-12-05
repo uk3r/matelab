@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { Chess, type Move } from 'chess.js'
 import { ArrowDownUp, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Engine, CORES, type EngineLine } from '../lib/engine'
@@ -11,7 +11,6 @@ import { saveMyPuzzles, themeLabel } from '../lib/puzzles'
 import { EvalBar } from '../components/EvalBar'
 import { EvalGraph } from '../components/EvalGraph'
 import { MoveList } from '../components/MoveList'
-import { GameSources } from '../components/GameSources'
 
 const EMPTY_GAME: GameData = { headers: {}, startFen: START_FEN, moves: [] }
 /** Classes that need no "best was" arrow, and classes that tint the board in their own color. */
@@ -25,9 +24,10 @@ const DEPTH_KEY = 'matelab.reviewDepth'
 
 type Exploration = { basePly: number; moves: Move[]; idx: number }
 
-type Props = { active: boolean; onPractice: (theme: string) => void }
+export type ReviewHandle = { loadPgn: (pgn: string, perspective?: string) => void }
+type Props = { active: boolean; onPractice: (theme: string) => void; onHome: () => void; ref?: Ref<ReviewHandle> }
 
-export default function ReviewPage({ active, onPractice }: Props) {
+export default function ReviewPage({ active, onPractice, onHome, ref }: Props) {
   const [game, setGame] = useState<GameData>(EMPTY_GAME)
   const [ply, setPly] = useState(0)
   const [explore, setExplore] = useState<Exploration | null>(null)
@@ -124,6 +124,7 @@ export default function ReviewPage({ active, onPractice }: Props) {
     },
     [startReview, depthKey],
   )
+  useImperativeHandle(ref, () => ({ loadPgn }), [loadPgn])
 
   // ---- Navigation ---------------------------------------------------------
   const goTo = useCallback((p: number) => {
@@ -270,8 +271,6 @@ export default function ReviewPage({ active, onPractice }: Props) {
 
   return (
     <main className="layout">
-      <GameSources onLoadPgn={loadPgn} activeUrl={h.Link ?? null} />
-
       <section className="center">
         {player(topIsBlack ? 'Black' : 'White')}
         <div className="board-wrap">
@@ -303,6 +302,7 @@ export default function ReviewPage({ active, onPractice }: Props) {
       </section>
 
       <aside className="report">
+        <button className="link back-link" onClick={onHome}>← Games</button>
         {/* ---- Current move, written like a coach's note ---- */}
         {progress && (
           <div className="progress" role="status">
@@ -318,8 +318,9 @@ export default function ReviewPage({ active, onPractice }: Props) {
             <p className="muted small">
               {game.moves.length
                 ? 'Every move is checked by Stockfish, then explained at your level.'
-                : 'Load your recent Chess.com games on the left, or upload a PGN. Every move is checked by Stockfish, then explained at your level.'}
+                : 'Pick one of your Chess.com games on the Home page, upload a PGN there, or drag pieces on the board to analyze a position.'}
             </p>
+            {!game.moves.length && <button className="primary home-cta" onClick={onHome}>Choose a game</button>}
           </div>
         )}
 

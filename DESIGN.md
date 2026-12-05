@@ -95,8 +95,8 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 - **Animation:** 180ms everywhere (set once in `Board.tsx`).
 - **Last move:** `--sq-hi` mixed with transparent. Brilliant, great, inaccuracy and error moves are tinted in their class color instead. A round badge with the class mark (`--badge-ink` on the class color) sits on the top-right corner of the destination square.
 - **Hint square:** 3px brass inset ring.
-- **Eval bar:** 14px wide on the board's left, with a vertical mono label at 9px.
-- **Board size:** one token, `--board-size: min(100%, 100vh − 220px, 700px)` (`App.css`), used by the board, the player rows and the puzzle header.
+- **Eval bar:** 26px wide on the board's left. The label is horizontal mono at 10.5px/500, in the leading side's ink, at that side's end. It shows one decimal with no sign ("2.5"), and mates as "M3".
+- **Board size:** one token, `--board-size: min(100%, 100vh − 220px, 820px)` (`App.css`), used by the board, the player rows and the puzzle header.
 
 ## 6. Components and states
 
@@ -121,10 +121,12 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 ## 7. Layout
 
 - **Masthead:** wordmark, then a 28px brass rule, then the serif nav (separated by "·"), with the theme toggle pushed to the right.
-- **Three columns (≥1181px):** `260px | minmax(380px,1fr) | 400px`. The sidebar holds sources or filters, the center holds the board, and the right column holds the report. Both side columns are sticky and scroll on their own.
-- **≤1180px:** one column (`minmax(0,1fr)`) in the order sidebar → board → report, with nothing sticky.
+- **Home page:** one centered column (max 960px, 36px padding and gaps). It holds a serif greeting at 44px; the section index (a brass top rule, a hairline between entries, a 27px serif title, a muted one-line note, and a brass mono figure on the right, with "Coming soon" sections in `--faint`); then Your Chess.com games (a two-column game list, username and PGN controls). Game sources live only here.
+- **Working pages (Review, Puzzles): two columns,** `minmax(0,1fr) | 400px`. The board is on the left and the report on the right, where the report is sticky and scrolls on its own. No left sidebar: filters and modes go at the top of the report column, and a "← Games" link returns to Home.
+- **≤960px:** one column (board → report), with nothing sticky.
 - **≤520px:** the masthead wraps and the brass rule is hidden.
-- Both pages stay mounted; switching tabs only hides them.
+- Nav: Home · Review · Puzzles. All pages stay mounted; switching tabs only hides them.
+- The puzzle theme list sits in the report column as wrapped text tabs with a brass underline.
 
 ---
 
@@ -135,3 +137,6 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 - Move-class and arrow colors became theme tokens. The class set grew to 12 (Brilliant, Book, Forced and Missed win were added), with line-icon marks instead of "!?" and emoji.
 - Type, spacing, rule-width and board-size scales were set (Sections 3–5). Tables use `.label`. Removed the `!important`s, the inline margin and the unused tokens. Darkened light-mode `--mu` to about 5:1 contrast.
 - The sticky offset needed no change: the masthead only wraps at ≤520px, where nothing is sticky.
+
+**2026-12-04: Home page and two-column layout (approved)**
+- Added a Home page with the section index and the games list. Review and Puzzles dropped the left sidebar and use board | report. The eval bar is 26px wide with a horizontal short label.

@@ -1,18 +1,23 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
-import ReviewPage from './pages/ReviewPage'
-import PuzzlesPage from './pages/PuzzlesPage'
+import HomePage from './pages/HomePage'
+import ReviewPage, { type ReviewHandle } from './pages/ReviewPage'
+import PuzzlesPage, { type PuzzlesHandle } from './pages/PuzzlesPage'
 import { currentTheme, setTheme, type Theme } from './lib/theme'
 import './App.css'
 
-type Tab = 'review' | 'puzzles'
+type Tab = 'home' | 'review' | 'puzzles'
 const TABS: { key: Tab; label: string }[] = [
+  { key: 'home', label: 'Home' },
   { key: 'review', label: 'Review' },
   { key: 'puzzles', label: 'Puzzles' },
 ]
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('review')
+  const [tab, setTab] = useState<Tab>('home')
+  const [activeUrl, setActiveUrl] = useState<string | null>(null)
+  const reviewRef = useRef<ReviewHandle>(null)
+  const puzzlesRef = useRef<PuzzlesHandle>(null)
   const [puzzleTheme, setPuzzleTheme] = useState('all')
   const [theme, setThemeState] = useState<Theme>(currentTheme)
 
@@ -47,10 +52,26 @@ export default function App() {
         </button>
       </header>
 
-      {/* Both pages stay mounted so switching tabs keeps your loaded game and puzzle. */}
+      {/* All pages stay mounted so switching tabs keeps your games, loaded review and puzzle. */}
+      <div className="page" hidden={tab !== 'home'}>
+        <HomePage
+          activeUrl={activeUrl}
+          onOpen={(dest) => {
+            if (dest === 'mistakes') puzzlesRef.current?.openMode('mine')
+            setTab(dest === 'mistakes' ? 'puzzles' : dest)
+          }}
+          onLoadPgn={(pgn, perspective, url) => {
+            reviewRef.current?.loadPgn(pgn, perspective) // a bad PGN shows its error on the Review page
+            setActiveUrl(url ?? null)
+            setTab('review')
+          }}
+        />
+      </div>
       <div className="page" hidden={tab !== 'review'}>
         <ReviewPage
+          ref={reviewRef}
           active={tab === 'review'}
+          onHome={() => setTab('home')}
           onPractice={(t) => {
             setPuzzleTheme(t)
             setTab('puzzles')
@@ -58,7 +79,7 @@ export default function App() {
         />
       </div>
       <div className="page" hidden={tab !== 'puzzles'}>
-        <PuzzlesPage active={tab === 'puzzles'} theme={puzzleTheme} onThemeChange={setPuzzleTheme} />
+        <PuzzlesPage ref={puzzlesRef} active={tab === 'puzzles'} theme={puzzleTheme} onThemeChange={setPuzzleTheme} />
       </div>
     </div>
   )
