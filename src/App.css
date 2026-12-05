@@ -228,6 +228,25 @@
 .home .gamelist li { break-inside: avoid; }
 .home .inline-form { max-width: 420px; }
 
+/* Game picker: time-control sections, most played first */
+.tc-section { display: flex; flex-direction: column; margin-top: 16px; }
+.tc-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--brass); }
+.tc-title { font-family: var(--serif); font-size: 27px; font-weight: 500; line-height: 1.1; }
+.tc-more { align-self: flex-start; margin-top: 8px; font-size: 0.875rem; }
+
+/* Home: three recent games, each with a board */
+.recent-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.recent {
+  width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 12px;
+  border: none; border-radius: 0; padding: 0; background: none; text-align: left; font-weight: 400;
+}
+.recent:hover { border: none; }
+.recent:hover .game-opp { color: var(--brass); }
+.recent-board { display: block; aspect-ratio: 1; pointer-events: none; }
+.recent-line { display: flex; align-items: center; gap: 12px; }
+.account { max-width: 640px; }
+.account-note { margin: 0; padding-left: 12px; border-left: 2px solid var(--brass); }
+
 /* Narrow screens: stack the columns (kept last so it wins). */
 @media (max-width: 960px) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px; }
@@ -242,4 +261,7 @@
   .home { padding: 24px 16px; gap: 24px; }
   .home-greeting { font-size: 27px; }
   .home .gamelist { columns: 1; }
+}
+@media (max-width: 720px) {
+  .recent-list { grid-template-columns: minmax(0, 1fr); }
 }

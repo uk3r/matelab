@@ -1,10 +1,11 @@
-import { GameSources } from '../components/GameSources'
+import { RecentGames } from '../components/RecentGames'
+import { useGames } from '../lib/games'
 import { loadMyPuzzles, loadMySolved, loadStats } from '../lib/puzzles'
 
+type Dest = 'review' | 'puzzles' | 'mistakes' | 'account'
 type Props = {
-  onOpen: (dest: 'review' | 'puzzles' | 'mistakes') => void
+  onOpen: (dest: Dest) => void
   onLoadPgn: (pgn: string, perspective?: string, url?: string) => void
-  activeUrl: string | null
 }
 
 function greeting() {
@@ -12,9 +13,9 @@ function greeting() {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
 }
 
-/** The front page: one centered column, the sections as a ruled index, then your games. */
-export default function HomePage({ onOpen, onLoadPgn, activeUrl }: Props) {
-  const user = localStorage.getItem('matelab.chesscomUser')
+/** The front page: one centered column, the sections as a ruled index, then your latest games. */
+export default function HomePage({ onOpen, onLoadPgn }: Props) {
+  const { username, games, loading, error } = useGames()
   const stats = loadStats()
   const solved = loadMySolved()
   const mistakes = loadMyPuzzles().filter((p) => !solved.has(p.id)).length
@@ -27,7 +28,7 @@ export default function HomePage({ onOpen, onLoadPgn, activeUrl }: Props) {
 
   return (
     <main className="home">
-      <h1 className="home-greeting">{greeting()}{user ? `, ${user}` : ''}.</h1>
+      <h1 className="home-greeting">{greeting()}{username ? `, ${username}` : ''}.</h1>
 
       <ol className="home-index">
         {sections.map((s) => (
@@ -48,7 +49,24 @@ export default function HomePage({ onOpen, onLoadPgn, activeUrl }: Props) {
         </li>
       </ol>
 
-      <GameSources onLoadPgn={onLoadPgn} activeUrl={activeUrl} />
+      <section className="sources">
+        <div className="section-head">
+          <span className="label">Recent games</span>
+          {username && <button className="link small" onClick={() => onOpen('review')}>See all games →</button>}
+        </div>
+        {!username ? (
+          <p className="body">
+            <button className="link" onClick={() => onOpen('account')}>Create an account</button>
+            <span className="muted"> to see your recent games here.</span>
+          </p>
+        ) : loading && !games.length ? (
+          <p className="label">Loading games…</p>
+        ) : error ? (
+          <p className="error small">{error}</p>
+        ) : (
+          <RecentGames games={games} me={username.toLowerCase()} onLoadPgn={onLoadPgn} />
+        )}
+      </section>
     </main>
   )
 }

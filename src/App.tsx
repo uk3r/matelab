@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import HomePage from './pages/HomePage'
+import AccountPage from './pages/AccountPage'
 import ReviewPage, { type ReviewHandle } from './pages/ReviewPage'
 import PuzzlesPage, { type PuzzlesHandle } from './pages/PuzzlesPage'
 import { currentTheme, setTheme, type Theme } from './lib/theme'
 import './App.css'
 
-type Tab = 'home' | 'review' | 'puzzles'
+type Tab = 'home' | 'review' | 'puzzles' | 'account'
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Home' },
   { key: 'review', label: 'Review' },
@@ -15,7 +16,6 @@ const TABS: { key: Tab; label: string }[] = [
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home')
-  const [activeUrl, setActiveUrl] = useState<string | null>(null)
   const reviewRef = useRef<ReviewHandle>(null)
   const puzzlesRef = useRef<PuzzlesHandle>(null)
   const [puzzleTheme, setPuzzleTheme] = useState('all')
@@ -55,23 +55,22 @@ export default function App() {
       {/* All pages stay mounted so switching tabs keeps your games, loaded review and puzzle. */}
       <div className="page" hidden={tab !== 'home'}>
         <HomePage
-          activeUrl={activeUrl}
           onOpen={(dest) => {
             if (dest === 'mistakes') puzzlesRef.current?.openMode('mine')
+            if (dest === 'review') reviewRef.current?.showPicker()
             setTab(dest === 'mistakes' ? 'puzzles' : dest)
           }}
-          onLoadPgn={(pgn, perspective, url) => {
-            reviewRef.current?.loadPgn(pgn, perspective) // a bad PGN shows its error on the Review page
-            setActiveUrl(url ?? null)
+          onLoadPgn={(pgn, perspective) => {
+            reviewRef.current?.loadPgn(pgn, perspective)
             setTab('review')
           }}
         />
       </div>
+      {tab === 'account' && <AccountPage onDone={() => setTab('home')} />}
       <div className="page" hidden={tab !== 'review'}>
         <ReviewPage
           ref={reviewRef}
           active={tab === 'review'}
-          onHome={() => setTab('home')}
           onPractice={(t) => {
             setPuzzleTheme(t)
             setTab('puzzles')

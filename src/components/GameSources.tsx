@@ -1,34 +1,24 @@
 import { useState } from 'react'
-import { fetchRecentGames, resultFor, type ChessComGame } from '../lib/chesscom'
+import { resultFor, type ChessComGame } from '../lib/chesscom'
+import { byTimeControl, formatTimeControl, loadGames, useGames } from '../lib/games'
 
 type Props = {
   onLoadPgn: (pgn: string, perspective?: string, url?: string) => void
   activeUrl: string | null
+  onEmptyBoard: () => void
 }
 
-const USER_KEY = 'matelab.chesscomUser'
+const SHOWN = 8
 
-export function GameSources({ onLoadPgn, activeUrl }: Props) {
-  const [username, setUsername] = useState(() => localStorage.getItem(USER_KEY) ?? '')
-  const [games, setGames] = useState<ChessComGame[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+/** The Review page's game picker: your games by time control (most played first), plus PGN import. */
+export function GameSources({ onLoadPgn, activeUrl, onEmptyBoard }: Props) {
+  const { username: saved, games, loading, error } = useGames()
+  const [username, setUsername] = useState(saved)
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [pasteOpen, setPasteOpen] = useState(false)
   const [pasted, setPasted] = useState('')
 
-  const load = async () => {
-    if (!username.trim()) return
-    setLoading(true)
-    setError(null)
-    try {
-      localStorage.setItem(USER_KEY, username.trim())
-      setGames(await fetchRecentGames(username))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load games.')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const load = () => loadGames(username)
 
   const loadFile = async (file: File) => {
     const text = await file.text()
@@ -36,11 +26,33 @@ export function GameSources({ onLoadPgn, activeUrl }: Props) {
     onLoadPgn(text.split(/\r?\n\s*\r?\n(?=\[Event )/)[0])
   }
 
-  const me = username.trim().toLowerCase()
+  const me = saved.trim().toLowerCase()
 
+  const row = (g: ChessComGame) => {
+    const iAmWhite = g.white.username.toLowerCase() === me
+    const opp = iAmWhite ? g.black : g.white
+    const res = resultFor(g, me)
+    return (
+      <li key={g.url}>
+        <button className={`game-row ${activeUrl === g.url ? 'on' : ''}`} onClick={() => g.pgn && onLoadPgn(g.pgn, me, g.url)}>
+          <span className={`game-result ${res}`} title={res}>{res === 'win' ? 'W' : res === 'loss' ? 'L' : '½'}</span>
+          <span className="game-main">
+            <span className="game-opp">
+              <span className={`piece-dot ${iAmWhite ? 'white' : 'black'}`} aria-label={iAmWhite ? 'You played White' : 'You played Black'} />
+              {opp.username}
+            </span>
+            <span className="game-meta mono">
+              {opp.rating} · {formatTimeControl(g.time_control)} · {new Date(g.end_time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            </span>
+          </span>
+        </button>
+      </li>
+    )
+  }
 
   return (
     <section className="sources">
+      <h1 className="home-greeting">Choose a game to review.</h1>
       <div className="section-head">
         <span className="label">Your Chess.com games</span>
       </div>
@@ -63,29 +75,28 @@ export function GameSources({ onLoadPgn, activeUrl }: Props) {
       </form>
       {error && <p className="error small">{error}</p>}
 
-      <ol className="gamelist">
-        {games.map((g) => {
-          const iAmWhite = g.white.username.toLowerCase() === me
-          const opp = iAmWhite ? g.black : g.white
-          const res = resultFor(g, me)
-          return (
-            <li key={g.url}>
-              <button className={`game-row ${activeUrl === g.url ? 'on' : ''}`} onClick={() => g.pgn && onLoadPgn(g.pgn, me, g.url)}>
-                <span className={`game-result ${res}`} title={res}>{res === 'win' ? 'W' : res === 'loss' ? 'L' : '½'}</span>
-                <span className="game-main">
-                  <span className="game-opp">
-                    <span className={`piece-dot ${iAmWhite ? 'white' : 'black'}`} aria-label={iAmWhite ? 'You played White' : 'You played Black'} />
-                    {opp.username}
-                  </span>
-                  <span className="game-meta mono">
-                    {opp.rating} · {g.time_class} · {new Date(g.end_time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                  </span>
-                </span>
+      {loading && <p className="label">Loading games…</p>}
+      {byTimeControl(games).map(({ key, games: list }) => {
+        const open = expanded.has(key)
+        return (
+          <section key={key} className="tc-section">
+            <div className="tc-head">
+              <span className="tc-title">{key[0].toUpperCase() + key.slice(1)}</span>
+              <span className="mono muted small">{list.length} games</span>
+            </div>
+            <ol className="gamelist">{(open ? list : list.slice(0, SHOWN)).map(row)}</ol>
+            {list.length > SHOWN && (
+              <button className="link tc-more" onClick={() => setExpanded((s) => {
+                const n = new Set(s)
+                if (open) n.delete(key); else n.add(key)
+                return n
+              })}>
+                {open ? 'Show fewer' : `Show all ${list.length}`}
               </button>
-            </li>
-          )
-        })}
-      </ol>
+            )}
+          </section>
+        )
+      })}
       {!games.length && !loading && !error && (
         <p className="muted small">Enter your username to see your recent games.</p>
       )}
@@ -108,6 +119,7 @@ export function GameSources({ onLoadPgn, activeUrl }: Props) {
           />
         </label>
         <button onClick={() => setPasteOpen((o) => !o)}>Paste PGN</button>
+        <button className="ghost" onClick={onEmptyBoard}>Analyze a position</button>
       </div>
       {pasteOpen && (
         <div className="paste">

@@ -121,7 +121,10 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 ## 7. Layout
 
 - **Masthead:** wordmark, then a 28px brass rule, then the serif nav (separated by "·"), with the theme toggle pushed to the right.
-- **Home page:** one centered column (max 960px, 36px padding and gaps). It holds a serif greeting at 44px; the section index (a brass top rule, a hairline between entries, a 27px serif title, a muted one-line note, and a brass mono figure on the right, with "Coming soon" sections in `--faint`); then Your Chess.com games (a two-column game list, username and PGN controls). Game sources live only here.
+- **Home page:** one centered column (max 960px, 36px padding and gaps). It holds a serif greeting at 44px; the section index (a brass top rule, a hairline between entries, a 27px serif title, a muted one-line note, and a brass mono figure on the right, with "Coming soon" sections in `--faint`); then **Recent games**: your three latest games in a 3-column grid (one column ≤720px). Each has a non-interactive board (no coordinates, from your side) showing a position after move 10, chosen from the game URL so it stays the same each visit, with a W/L/½ line underneath. With no username saved, this area shows a "Create an account" link instead.
+- **Game picker (Review, when no game is open or after "← Games"):** the same centered column, with a 44px serif heading, the username form, and then one section per time control, **sorted by how many games you've played** (ties go bullet → blitz → rapid → daily). Each section has a 27px serif title over a brass rule with a mono count, its 8 newest games in two columns, and "Show all n". Below that come Upload PGN / Paste PGN / Analyze a position.
+- **Account page:** the same column at 640px max. Until Supabase sign-up exists, "account" means a linked Chess.com username stored in this browser.
+- Games load once into a shared store (`lib/games.ts`), automatically for a saved username.
 - **Working pages (Review, Puzzles): two columns,** `minmax(0,1fr) | 400px`. The board is on the left and the report on the right, where the report is sticky and scrolls on its own. No left sidebar: filters and modes go at the top of the report column, and a "← Games" link returns to Home.
 - **≤960px:** one column (board → report), with nothing sticky.
 - **≤520px:** the masthead wraps and the brass rule is hidden.
@@ -140,3 +143,6 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 
 **2026-12-04: Home page and two-column layout (approved)**
 - Added a Home page with the section index and the games list. Review and Puzzles dropped the left sidebar and use board | report. The eval bar is 26px wide with a horizontal short label.
+
+**2026-12-04: game picker and recent games (approved with changes)**
+- Review opens to a game picker with time-control sections ordered by how much you play each. Home shows the 3 latest games with mini boards, or a create-account link when signed out.

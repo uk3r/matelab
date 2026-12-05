@@ -6,6 +6,7 @@ import { START_FEN, fenAt, moveNumberLabel, parsePgn, uciLineToSan, type GameDat
 import { CLASS_INFO, CLASS_ORDER, ERROR_CLASSES, formatScore, reviewGame, winPercent, type Classification, type GameReview } from '../lib/review'
 import { Board } from '../components/Board'
 import { ClassMark } from '../components/ClassMark'
+import { GameSources } from '../components/GameSources'
 import { BAND_INFO, bandFor, coachMove, gameLessons, puzzlesFromGame } from '../lib/coach'
 import { saveMyPuzzles, themeLabel } from '../lib/puzzles'
 import { EvalBar } from '../components/EvalBar'
@@ -24,15 +25,16 @@ const DEPTH_KEY = 'matelab.reviewDepth'
 
 type Exploration = { basePly: number; moves: Move[]; idx: number }
 
-export type ReviewHandle = { loadPgn: (pgn: string, perspective?: string) => void }
-type Props = { active: boolean; onPractice: (theme: string) => void; onHome: () => void; ref?: Ref<ReviewHandle> }
+export type ReviewHandle = { loadPgn: (pgn: string, perspective?: string) => void; showPicker: () => void }
+type Props = { active: boolean; onPractice: (theme: string) => void; ref?: Ref<ReviewHandle> }
 
-export default function ReviewPage({ active, onPractice, onHome, ref }: Props) {
+export default function ReviewPage({ active, onPractice, ref }: Props) {
   const [game, setGame] = useState<GameData>(EMPTY_GAME)
   const [ply, setPly] = useState(0)
   const [explore, setExplore] = useState<Exploration | null>(null)
   const [orientation, setOrientation] = useState<'white' | 'black'>('white')
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [picking, setPicking] = useState(true) // the game picker shows until a game (or an empty board) is chosen
 
   const [engineOn, setEngineOn] = useState(true)
   const [lines, setLines] = useState<EngineLine[]>([])
@@ -73,12 +75,12 @@ export default function ReviewPage({ active, onPractice, onHome, ref }: Props) {
     const eng = engineRef.current
     setLines([])
     // Paused while a review runs, so the review gets every CPU core.
-    if (!eng || !engineOn || reviewing || !active) {
+    if (!eng || !engineOn || reviewing || !active || picking) {
       eng?.stop()
       return
     }
     void eng.analyze(fen, { depth: LIVE_DEPTH, multiPv: 3 }, setLines)
-  }, [fen, engineOn, reviewing, active])
+  }, [fen, engineOn, reviewing, active, picking])
 
   // ---- Loading games and running review -----------------------------------
   const startReview = useCallback(async (g: GameData, depth: number) => {
@@ -117,6 +119,7 @@ export default function ReviewPage({ active, onPractice, onHome, ref }: Props) {
         setOrientation(iAmBlack ? 'black' : 'white')
         setCoachSide(iAmBlack ? 'b' : 'w')
         setRatingOverride(null)
+        setPicking(false)
         void startReview(g, DEPTHS[depthKey])
       } catch {
         setLoadError("That doesn't look like a valid PGN game.")
@@ -124,7 +127,7 @@ export default function ReviewPage({ active, onPractice, onHome, ref }: Props) {
     },
     [startReview, depthKey],
   )
-  useImperativeHandle(ref, () => ({ loadPgn }), [loadPgn])
+  useImperativeHandle(ref, () => ({ loadPgn, showPicker: () => setPicking(true) }), [loadPgn])
 
   // ---- Navigation ---------------------------------------------------------
   const goTo = useCallback((p: number) => {
@@ -152,7 +155,7 @@ export default function ReviewPage({ active, onPractice, onHome, ref }: Props) {
   )
 
   useEffect(() => {
-    if (!active) return
+    if (!active || picking) return
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       if (e.key === 'ArrowLeft') step(-1)
@@ -165,7 +168,7 @@ export default function ReviewPage({ active, onPractice, onHome, ref }: Props) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [step, goTo, game.moves.length, active])
+  }, [step, goTo, game.moves.length, active, picking])
 
   const onPieceDrop = ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
     if (!targetSquare) return false
@@ -269,6 +272,15 @@ export default function ReviewPage({ active, onPractice, onHome, ref }: Props) {
   const cls = currentMoveReview?.cls
   const showBetter = !!currentMoveReview?.bestSan && !!cls && !NO_BETTER.includes(cls)
 
+  if (picking) {
+    return (
+      <main className="home">
+        {loadError && <p className="error small">{loadError}</p>}
+        <GameSources onLoadPgn={loadPgn} activeUrl={h.Link ?? null} onEmptyBoard={() => setPicking(false)} />
+      </main>
+    )
+  }
+
   return (
     <main className="layout">
       <section className="center">
@@ -302,7 +314,7 @@ export default function ReviewPage({ active, onPractice, onHome, ref }: Props) {
       </section>
 
       <aside className="report">
-        <button className="link back-link" onClick={onHome}>← Games</button>
+        <button className="link back-link" onClick={() => setPicking(true)}>← Games</button>
         {/* ---- Current move, written like a coach's note ---- */}
         {progress && (
           <div className="progress" role="status">
@@ -318,9 +330,9 @@ export default function ReviewPage({ active, onPractice, onHome, ref }: Props) {
             <p className="muted small">
               {game.moves.length
                 ? 'Every move is checked by Stockfish, then explained at your level.'
-                : 'Pick one of your Chess.com games on the Home page, upload a PGN there, or drag pieces on the board to analyze a position.'}
+                : 'Drag pieces on the board to analyze a position, or choose one of your games.'}
             </p>
-            {!game.moves.length && <button className="primary home-cta" onClick={onHome}>Choose a game</button>}
+            {!game.moves.length && <button className="primary home-cta" onClick={() => setPicking(true)}>Choose a game</button>}
           </div>
         )}
 
