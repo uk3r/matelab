@@ -71,6 +71,7 @@
 }
 
 :root {
+  --move-hint: rgba(23, 17, 13, 0.24); /* legal-move dots and capture rings, same on both themes' walnut squares */
   --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
   --sans: 'Archivo', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;

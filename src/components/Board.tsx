@@ -1,4 +1,6 @@
-import { Chessboard, type ChessboardOptions } from 'react-chessboard'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Chess, type Square } from 'chess.js'
+import { Chessboard, defaultArrowOptions, type ChessboardOptions } from 'react-chessboard'
 
 // The cburnett set (Colin M.L. Burnett, GPLv2+/BSD/GFDL). More sets come with board settings.
 const PIECE_SET = 'cburnett'
@@ -12,8 +14,64 @@ const pieces = Object.fromEntries(
 
 const notation = { fontFamily: 'var(--mono)', fontSize: '10px', fontWeight: 500 }
 
-/** The app's chessboard: walnut squares from the theme tokens, shared piece set and notation style. */
+// Drawn arrows appear only when the right-click is released (no preview while dragging).
+const arrowOptions = { ...defaultArrowOptions, activeOpacity: 0 }
+
+/**
+ * The app's chessboard: walnut squares from the theme tokens, shared piece set and notation style.
+ * When the page passes a FEN `position` and `onPieceDrop`, pieces can also be moved by clicking:
+ * the selected piece's square is tinted, legal moves get a dot and captures a ring.
+ */
 export function Board(props: { options: ChessboardOptions }) {
+  const o = props.options
+  const fen = typeof o.position === 'string' ? o.position : null
+  const movable = !!fen && !!o.onPieceDrop && o.allowDragging !== false
+
+  // The selection belongs to one position: it clears itself as soon as the position changes.
+  const [sel, setSel] = useState<{ square: string; fen: string } | null>(null)
+  const [drag, setDrag] = useState<{ square: string; fen: string } | null>(null)
+  const from = movable ? ((sel?.fen === fen && sel.square) || (drag?.fen === fen && drag.square) || null) : null
+
+  const chess = useMemo(() => {
+    if (!fen) return null
+    try { return new Chess(fen) } catch { return null }
+  }, [fen])
+  const targets = useMemo(() => {
+    const m = new Map<string, 'move' | 'capture'>()
+    if (!chess || !from) return m
+    for (const mv of chess.moves({ square: from as Square, verbose: true })) m.set(mv.to, mv.captured ? 'capture' : 'move')
+    return m
+  }, [chess, from])
+  const hasMoves = (sq: string) => !!chess && chess.moves({ square: sq as Square }).length > 0
+
+  const move = (to: string) => {
+    if (!from || !o.onPieceDrop || !chess) return false
+    const p = chess.get(from as Square)
+    setSel(null)
+    setDrag(null)
+    return o.onPieceDrop({
+      piece: { isSparePiece: false, position: from, pieceType: p ? `${p.color}${p.type.toUpperCase()}` : '' },
+      sourceSquare: from,
+      targetSquare: to,
+    })
+  }
+  const select = (sq: string) => setSel(sel?.square === sq && sel.fen === fen ? null : hasMoves(sq) ? { square: sq, fen: fen! } : null)
+
+  const pageRenderer = o.squareRenderer
+  const squareRenderer = ({ piece, square, children }: { piece: { pieceType: string } | null; square: string; children?: ReactNode }) => {
+    const inner = pageRenderer
+      ? pageRenderer({ piece, square, children })
+      : <div style={{ position: 'relative', width: '100%', height: '100%', ...o.squareStyles?.[square] }}>{children}</div>
+    const hint = targets.get(square)
+    return (
+      <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+        {square === from && <span className="sq-selected" aria-hidden="true" />}
+        {inner}
+        {hint && <span className={`move-hint ${hint}`} aria-hidden="true" />}
+      </div>
+    )
+  }
+
   return (
     <Chessboard
       options={{
@@ -24,7 +82,34 @@ export function Board(props: { options: ChessboardOptions }) {
         lightSquareNotationStyle: { ...notation, color: 'var(--sq-dark)' },
         animationDurationInMs: 180,
         boardStyle: { borderRadius: '2px', overflow: 'hidden' },
-        ...props.options,
+        // The piece leaves its square on press, follows the pointer at its normal size, no ghost left behind.
+        dragActivationDistance: 0,
+        draggingPieceStyle: { transform: 'none' },
+        draggingPieceGhostStyle: { opacity: 0 },
+        arrowOptions,
+        ...o,
+        ...(movable && {
+          squareRenderer,
+          // Only the side to move can be picked up; clicking an enemy piece then lands on onSquareClick.
+          canDragPiece: ({ piece }) => !!chess && piece.pieceType[0] === chess.turn(),
+          onPieceDrag: ({ square }) => { if (square) setDrag({ square, fen: fen! }) },
+          onPieceDragCancel: () => setDrag(null),
+          onPieceDrop: (args) => {
+            const source = args.sourceSquare
+            setDrag(null)
+            // Dropped back where it started: that's a click, so select (or deselect) the piece.
+            if (!args.targetSquare || args.targetSquare === source) {
+              select(source)
+              return false
+            }
+            setSel(null)
+            return o.onPieceDrop!(args)
+          },
+          onSquareClick: ({ square }) => {
+            if (from && targets.has(square)) move(square)
+            else select(square)
+          },
+        }),
       }}
     />
   )

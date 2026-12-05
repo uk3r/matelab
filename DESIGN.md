@@ -96,6 +96,10 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 - **Last move:** `--sq-hi` mixed with transparent. Brilliant, great, inaccuracy and error moves are tinted in their class color instead. A round badge with the class mark (`--badge-ink` on the class color) sits on the top-right corner of the destination square.
 - **Hint square:** 3px brass inset ring.
 - **Eval bar:** 26px wide on the board's left. The label is horizontal mono at 10.5px/500, in the leading side's ink, at that side's end. It shows one decimal with no sign ("2.5"), and mates as "M3".
+- **Interaction** (`Board.tsx`, whenever a page passes a FEN and `onPieceDrop`):
+  - **Click to move:** clicking a piece of the side to move selects it (its square gets `--sq-hi` at 55%). Legal moves show a solid dot (28% of the square) and captures a ring around the target piece (94% circle, ring about 15% of its radius, with a gap to the piece), both in `--move-hint`. Clicking a dot or ring moves; clicking the piece again or any other square deselects.
+  - **Drag:** the piece lifts on press (activation distance 0), follows the pointer at its normal size, and leaves no ghost. Dots and rings show while dragging, and dropping on the start square counts as a click.
+  - **Drawn arrows** (right-drag) appear only on release; there's no preview while dragging.
 - **Board size:** one token, `--board-size: min(100%, 100vh − 220px, 820px)` (`App.css`), used by the board, the player rows and the puzzle header.
 
 ## 6. Components and states
@@ -149,3 +153,6 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 
 **2026-12-04: time control labels (approved)**
 - Time controls are spelled out ("10 min", "3 min + 2 sec", "30 sec", "1 day per move"). Home puts the capitalized type in front ("Rapid · 10 min · Dec 4"); picker rows show only the length, since the section names the type. Unrated games get a small uppercase "Casual" tag (hairline border, `--mu`).
+
+**2026-12-04: board interaction (approved)**
+- Added click-to-move with legal-move dots and capture rings. Dragging lifts the piece immediately, at normal size and with no ghost, and drawn arrows show only on release.
