@@ -176,3 +176,11 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 - **Top bar:** "Sign in" in serif `--mu`, right-aligned before the theme toggle. When signed in it becomes a 30px circle with a brass hairline and the email's initial, which fills brass on hover. It opens the Account page.
 - **Account page** (the same 640px column): signed out, it shows "Sign in or create an account.", a margin note and an email form ("Send sign-in link"), then "Check your inbox." Signed in, it shows "Your account.", the email in a facts list, the Chess.com username form and a Sign out button.
 - **Data:** `supabase/schema.sql` holds one `user_data` row per user, with RLS limiting each user to their own row. `lib/account.ts` merges the row into localStorage before the app renders, pushes changes to synced keys 0.8s later, and on sign-out clears this browser's copy.
+
+**2026-12-04: board & pieces settings (approved)**
+- **Settings page** (`pages/SettingsPage.tsx`): opened from the top-bar account menu ("Board & pieces"). It uses the working-page layout, with a live, movable preview board on the left and options on the right.
+- **Account menu:** clicking the "Sign in" text or the initial circle opens a dropdown (`--bg`, `--rule-strong` border, brass top rule) with the email, then Board & pieces, Account (or Sign in) and Sign out.
+- **Board colors:** six themes set via `:root[data-board=…]`, each overriding `--sq-light`, `--sq-dark` and `--sq-hi`: walnut (default; follows light/dark), brown, green, blue, slate, rosewood. They're shown as 3-column swatch tiles with a 2×2 square sample, and the selected tile gets a brass border.
+- **Piece sets:** 10 sets in `public/pieces/<set>/` with licenses in `public/pieces/CREDITS.md`, shown as tiles with a white knight and black queen. Non-commercial and unlicensed sets are excluded on purpose, and mono is excluded because it uses one design for both colors.
+- **Display:** coordinates inside, outside (a 14px mono gutter left and bottom) or off; animation fast 100ms, normal 180ms or off; last-move highlight on/off (move-quality and right/wrong tints always show); legal-move dots on/off.
+- Stored in `matelab.boardSettings` and synced to the account under `settings.board`.

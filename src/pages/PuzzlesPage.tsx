@@ -2,6 +2,7 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 import { Chess, type Move } from 'chess.js'
 import { Board } from '../components/Board'
 import { Engine } from '../lib/engine'
+import { useBoardSettings } from '../lib/boardSettings'
 import { explainCorrect, explainWrong } from '../lib/explain'
 import {
   THEMES, loadMyPuzzles, loadMySolved, loadStats, markMySolved, pickPuzzle, recordAttempt, themeLabel,
@@ -24,6 +25,7 @@ function applyUci(fen: string, uci: string): { fen: string; move: Move } | null 
 }
 
 export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props) {
+  const board = useBoardSettings()
   const [mode, setMode] = useState<Mode>('rated')
   const [stats, setStats] = useState<PuzzleStats>(loadStats)
   const [mine, setMine] = useState<Puzzle[]>(loadMyPuzzles)
@@ -261,7 +263,7 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
   // ---- Board decoration -------------------------------------------------------------
   const squareStyles = useMemo(() => {
     const s: Record<string, React.CSSProperties> = {}
-    if (lastMove) {
+    if (lastMove && (feedback || board.lastMove)) {
       // Your move tints green when right and red when wrong; other moves use the brass highlight.
       const base = feedback ? (feedback.ok ? 'var(--cls-best)' : 'var(--cls-blunder)') : 'var(--sq-hi)'
       const tint = (pct: number) => ({ backgroundImage: `linear-gradient(color-mix(in srgb, ${base} ${pct}%, transparent), color-mix(in srgb, ${base} ${pct}%, transparent))` })
@@ -270,7 +272,7 @@ export default function PuzzlesPage({ active, theme, onThemeChange, ref }: Props
     }
     if (hint) s[hint] = { boxShadow: 'inset 0 0 0 3px var(--brass)' }
     return s
-  }, [lastMove, hint, feedback])
+  }, [lastMove, hint, feedback, board.lastMove])
 
   const squareRenderer = useCallback(
     ({ square, children }: { square: string; children?: React.ReactNode }) => (

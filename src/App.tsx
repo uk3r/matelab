@@ -1,14 +1,15 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import HomePage from './pages/HomePage'
 import AccountPage from './pages/AccountPage'
+import SettingsPage from './pages/SettingsPage'
 import ReviewPage, { type ReviewHandle } from './pages/ReviewPage'
 import PuzzlesPage, { type PuzzlesHandle } from './pages/PuzzlesPage'
 import { currentTheme, setTheme, type Theme } from './lib/theme'
-import { useSession } from './lib/account'
+import { signOut, useSession } from './lib/account'
 import './App.css'
 
-type Tab = 'home' | 'review' | 'puzzles' | 'account'
+type Tab = 'home' | 'review' | 'puzzles' | 'account' | 'settings'
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Home' },
   { key: 'review', label: 'Review' },
@@ -22,6 +23,17 @@ export default function App() {
   const session = useSession()
   const [puzzleTheme, setPuzzleTheme] = useState('all')
   const [theme, setThemeState] = useState<Theme>(currentTheme)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  // Close the account menu on any click outside it.
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [menuOpen])
+  const go = (t: Tab) => { setTab(t); setMenuOpen(false) }
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -44,14 +56,26 @@ export default function App() {
             </span>
           ))}
         </nav>
-        <button
-          className={`account-chip ${session ? 'in' : ''}`}
-          onClick={() => setTab('account')}
-          aria-label={session ? `Account: ${session.user.email}` : 'Sign in'}
-          title={session ? session.user.email : 'Sign in'}
-        >
-          {session ? (session.user.email ?? '?')[0].toUpperCase() : 'Sign in'}
-        </button>
+        <div className="account-menu-wrap" ref={menuRef}>
+          <button
+            className={`account-chip ${session ? 'in' : ''}`}
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label={session ? `Account: ${session.user.email}` : 'Sign in and settings'}
+            title={session ? session.user.email : undefined}
+          >
+            {session ? (session.user.email ?? '?')[0].toUpperCase() : 'Sign in'}
+          </button>
+          {menuOpen && (
+            <div className="account-menu" role="menu">
+              {session && <span className="account-menu-email mono">{session.user.email}</span>}
+              <button role="menuitem" onClick={() => go('settings')}>Board &amp; pieces</button>
+              <button role="menuitem" onClick={() => go('account')}>{session ? 'Account' : 'Sign in'}</button>
+              {session && <button role="menuitem" onClick={() => void signOut()}>Sign out</button>}
+            </div>
+          )}
+        </div>
         <button
           className="ghost theme-toggle"
           onClick={toggleTheme}
@@ -77,6 +101,7 @@ export default function App() {
         />
       </div>
       {tab === 'account' && <AccountPage onDone={() => setTab('home')} />}
+      {tab === 'settings' && <SettingsPage />}
       <div className="page" hidden={tab !== 'review'}>
         <ReviewPage
           ref={reviewRef}

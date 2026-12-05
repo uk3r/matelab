@@ -72,6 +72,13 @@
   color-scheme: light;
 }
 
+/* Board color themes (Settings → Board & pieces). Walnut keeps the per-theme values above. */
+:root[data-board='brown'] { --sq-light: #f0d9b5; --sq-dark: #b58863; --sq-hi: #cdd26a; }
+:root[data-board='green'] { --sq-light: #ebecd0; --sq-dark: #779556; --sq-hi: #f5f682; }
+:root[data-board='blue'] { --sq-light: #dee3e6; --sq-dark: #8ca2ad; --sq-hi: #7fb2e5; }
+:root[data-board='slate'] { --sq-light: #d6d8dc; --sq-dark: #7d8796; --sq-hi: #d6bf5a; }
+:root[data-board='rosewood'] { --sq-light: #ecd3c2; --sq-dark: #9b5a4b; --sq-hi: #e0b062; }
+
 :root {
   --move-hint: rgba(23, 17, 13, 0.24); /* legal-move dots and capture rings, same on both themes' walnut squares */
   --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;

@@ -7,6 +7,7 @@ import { CLASS_INFO, CLASS_ORDER, ERROR_CLASSES, formatScore, reviewGame, winPer
 import { Board } from '../components/Board'
 import { ClassMark } from '../components/ClassMark'
 import { GameSources } from '../components/GameSources'
+import { useBoardSettings } from '../lib/boardSettings'
 import { BAND_INFO, bandFor, coachMove, gameLessons, puzzlesFromGame } from '../lib/coach'
 import { saveMyPuzzles, themeLabel } from '../lib/puzzles'
 import { EvalBar } from '../components/EvalBar'
@@ -34,6 +35,7 @@ export default function ReviewPage({ active, onPractice, ref }: Props) {
   const [explore, setExplore] = useState<Exploration | null>(null)
   const [orientation, setOrientation] = useState<'white' | 'black'>('white')
   const [loadError, setLoadError] = useState<string | null>(null)
+  const board = useBoardSettings()
   const [picking, setPicking] = useState(true) // the game picker shows until a game (or an empty board) is chosen
 
   const [engineOn, setEngineOn] = useState(true)
@@ -226,12 +228,13 @@ export default function ReviewPage({ active, onPractice, ref }: Props) {
     const overlay = (c: string) => ({ backgroundImage: `linear-gradient(${c}, ${c})` })
     // Errors tint in their own color; everything else uses the board's brass highlight.
     const err = currentMoveReview && TINTED.includes(currentMoveReview.cls)
+    if (!err && !board.lastMove) return s // last-move highlight turned off in Settings
     const base = err ? CLASS_INFO[currentMoveReview!.cls].color : 'var(--sq-hi)'
     const mix = (pct: number) => `color-mix(in srgb, ${base} ${pct}%, transparent)`
     s[lastMove.from] = overlay(mix(45))
     s[lastMove.to] = overlay(mix(75))
     return s
-  }, [lastMove, currentMoveReview])
+  }, [lastMove, currentMoveReview, board.lastMove])
 
   const badgeSquare = currentMoveReview ? lastMove?.to : undefined
   const squareRenderer = useCallback(

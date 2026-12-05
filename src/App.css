@@ -18,8 +18,8 @@
 }
 .nav button:hover { color: var(--tx); }
 .nav button.on { color: var(--tx); border-bottom-color: var(--brass); }
-.account-chip {
-  margin-left: auto; border: none; padding: 2px 0; background: none; border-radius: 0;
+.account-menu-wrap { margin-left: auto; position: relative; }
+.account-chip { border: none; padding: 2px 0; background: none; border-radius: 0;
   font-family: var(--serif); font-size: 18px; font-weight: 500; color: var(--mu);
 }
 .account-chip:hover { color: var(--tx); border: none; }
@@ -304,3 +304,33 @@
 .walkthrough li.reply { color: var(--mu); }
 .walk-move { font-size: 0.8rem; padding-top: 1px; }
 .walk-text { font-family: var(--serif); font-style: italic; font-size: 1.02rem; }
+
+/* Coordinates outside the board (Settings → Coordinates: outside) */
+.board-outside { display: grid; grid-template-columns: 14px 1fr; grid-template-rows: 1fr 14px; width: 100%; height: 100%; }
+.coords-ranks { display: grid; grid-template-rows: repeat(8, 1fr); align-items: center; }
+.coords-files { grid-column: 2; display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; }
+.coords-ranks span, .coords-files span { font: 500 10px/1 var(--mono); color: var(--mu); }
+
+/* Account menu (top bar) */
+.account-menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 200px;
+  display: flex; flex-direction: column; padding: 8px 0;
+  background: var(--bg); border: 1px solid var(--rule-strong); border-top: 1px solid var(--brass); border-radius: 2px;
+}
+.account-menu button { justify-content: flex-start; border: none; border-radius: 0; padding: 8px 16px; background: none; font-weight: 400; }
+.account-menu button:hover { background: var(--row-hi); color: var(--brass); }
+.account-menu-email { padding: 4px 16px 8px; font-size: 0.8rem; color: var(--mu); border-bottom: 1px solid var(--rule); margin-bottom: 4px; }
+
+/* Settings → Board & pieces */
+.swatches, .piece-sets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.swatch, .piece-set {
+  flex-direction: column; align-items: center; gap: 8px; padding: 8px; font-weight: 400;
+  border: 1px solid var(--rule); border-radius: 2px;
+}
+.swatch.on, .piece-set.on { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+.swatch-squares { display: grid; grid-template-columns: 1fr 1fr; width: 44px; height: 44px; border-radius: 2px; overflow: hidden; }
+.piece-set-imgs { display: flex; height: 40px; }
+.piece-set-imgs img { width: 40px; height: 40px; }
+.swatch-label { font-size: 0.8rem; color: var(--mu); text-align: center; }
+.swatch.on .swatch-label, .piece-set.on .swatch-label { color: var(--tx); }
+.setting-name { min-width: 88px; }

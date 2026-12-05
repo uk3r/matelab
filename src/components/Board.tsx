@@ -1,16 +1,20 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Chess, type Square } from 'chess.js'
-import { Chessboard, defaultArrowOptions, type ChessboardOptions } from 'react-chessboard'
+import { Chessboard, defaultArrowOptions, type ChessboardOptions, type PieceRenderObject } from 'react-chessboard'
+import { ANIMATION_MS, useBoardSettings } from '../lib/boardSettings'
 
-// The cburnett set (Colin M.L. Burnett, GPLv2+/BSD/GFDL). More sets come with board settings.
-const PIECE_SET = 'cburnett'
+// Piece images per set (public/pieces/<set>/wK.svg …; licenses in public/pieces/CREDITS.md).
 const KEYS = ['wP', 'wN', 'wB', 'wR', 'wQ', 'wK', 'bP', 'bN', 'bB', 'bR', 'bQ', 'bK']
-const pieces = Object.fromEntries(
-  KEYS.map((k) => [
-    k,
-    () => <img src={`/pieces/${PIECE_SET}/${k}.svg`} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} />,
-  ]),
-)
+const pieceCache = new Map<string, PieceRenderObject>()
+function piecesFor(set: string) {
+  let p = pieceCache.get(set)
+  if (!p) {
+    p = Object.fromEntries(KEYS.map((k) => [k, () => <img src={`/pieces/${set}/${k}.svg`} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} />]))
+    pieceCache.set(set, p)
+  }
+  return p
+}
+const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 
 const notation = { fontFamily: 'var(--mono)', fontSize: '10px', fontWeight: 500 }
 
@@ -24,6 +28,7 @@ const arrowOptions = { ...defaultArrowOptions, activeOpacity: 0 }
  */
 export function Board(props: { options: ChessboardOptions }) {
   const o = props.options
+  const settings = useBoardSettings()
   const fen = typeof o.position === 'string' ? o.position : null
   const movable = !!fen && !!o.onPieceDrop && o.allowDragging !== false
 
@@ -78,20 +83,21 @@ export function Board(props: { options: ChessboardOptions }) {
         {square === from && <span className="sq-selected" aria-hidden="true" />}
         {inner}
         {marked?.has(square) && <span className="sq-marked" aria-hidden="true" />}
-        {hint && <span className={`move-hint ${hint}`} aria-hidden="true" />}
+        {hint && settings.moveDots && <span className={`move-hint ${hint}`} aria-hidden="true" />}
       </div>
     )
   }
 
-  return (
+  const board = (
     <Chessboard
       options={{
-        pieces,
+        pieces: piecesFor(settings.pieces),
+        showNotation: settings.coords === 'inside',
         darkSquareStyle: { backgroundColor: 'var(--sq-dark)' },
         lightSquareStyle: { backgroundColor: 'var(--sq-light)' },
         darkSquareNotationStyle: { ...notation, color: 'var(--sq-light)' },
         lightSquareNotationStyle: { ...notation, color: 'var(--sq-dark)' },
-        animationDurationInMs: 180,
+        animationDurationInMs: ANIMATION_MS[settings.animation],
         boardStyle: { borderRadius: '2px', overflow: 'hidden' },
         // The piece leaves its square on press, follows the pointer at its normal size, no ghost left behind.
         dragActivationDistance: 0,
@@ -129,5 +135,18 @@ export function Board(props: { options: ChessboardOptions }) {
         }),
       }}
     />
+  )
+  if (settings.coords !== 'outside' || o.showNotation === false) return board
+
+  // Coordinates outside the board: files along the bottom, ranks down the left side.
+  const flipped = o.boardOrientation === 'black'
+  const files = flipped ? [...FILES].reverse() : FILES
+  const ranks = flipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1]
+  return (
+    <div className="board-outside">
+      <div className="coords-ranks" aria-hidden="true">{ranks.map((r) => <span key={r}>{r}</span>)}</div>
+      {board}
+      <div className="coords-files" aria-hidden="true">{files.map((f) => <span key={f}>{f}</span>)}</div>
+    </div>
   )
 }

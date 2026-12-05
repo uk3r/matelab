@@ -14,6 +14,7 @@ const KEYS = {
   mine: 'matelab.myPuzzles',
   solved: 'matelab.myPuzzlesSolved',
   depth: 'matelab.reviewDepth',
+  board: 'matelab.boardSettings',
 } as const
 const SYNCED = new Set<string>(Object.values(KEYS))
 
@@ -22,7 +23,7 @@ type Row = {
   puzzle_stats: { played?: number } | null
   my_puzzles: { id: string }[] | null
   my_puzzles_solved: string[] | null
-  settings: { reviewDepth?: string } | null
+  settings: { reviewDepth?: string; board?: unknown } | null
 }
 
 // ---- Session store ----------------------------------------------------------------
@@ -47,7 +48,7 @@ function localRow(): Row {
     puzzle_stats: getJson(KEYS.stats),
     my_puzzles: getJson(KEYS.mine),
     my_puzzles_solved: getJson(KEYS.solved),
-    settings: { reviewDepth: localStorage.getItem(KEYS.depth) ?? undefined },
+    settings: { reviewDepth: localStorage.getItem(KEYS.depth) ?? undefined, board: getJson(KEYS.board) ?? undefined },
   }
 }
 
@@ -71,6 +72,7 @@ function writeLocal(r: Row) {
   setLocal(KEYS.mine, r.my_puzzles ? JSON.stringify(r.my_puzzles) : null)
   setLocal(KEYS.solved, r.my_puzzles_solved ? JSON.stringify(r.my_puzzles_solved) : null)
   setLocal(KEYS.depth, r.settings?.reviewDepth ?? null)
+  setLocal(KEYS.board, r.settings?.board ? JSON.stringify(r.settings.board) : null)
 }
 
 // ---- Pushing changes ----------------------------------------------------------------
