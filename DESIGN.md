@@ -133,7 +133,10 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 - **Working pages (Review, Puzzles): two columns,** `minmax(0,1fr) | 400px`. The board is on the left and the report on the right, where the report is sticky and scrolls on its own. No left sidebar: filters and modes go at the top of the report column, and a "← Games" link returns to Home.
 - **≤960px:** one column (board → report), with nothing sticky.
 - **≤520px:** the masthead wraps and the brass rule is hidden.
-- Nav: Home · Review · Puzzles. All pages stay mounted; switching tabs only hides them.
+- Nav: Home · Review · Openings · Puzzles. All pages stay mounted; switching tabs only hides them.
+- **Openings index:** the centered column with a 44px serif heading, a search input (name or ECO code; results are ruled rows with a 19px serif name, a mono ECO code and the numbered moves), then "From your games" (the families you play, with a mono W/D/L tally and score), then A–Z sections (27px serif letter over a brass rule, mono count) with the families in three columns (two at ≤720px).
+- **Opening page:** board | report like Review. The report has "← Openings" and the step controls, a note (brass ECO · family label, serif headline), the scoresheet, **Variations**, Transpositions, other lines with the same name, and Your games. Opening pages have links (`#/openings/<name>`, `/<n>` for the nth line of a shared name); other tabs keep the address bare.
+- **Variation tree:** nested text with 1px `--rule` indent guides and lucide chevrons in `--mu`. Named entries are links (name without the family prefix, then the moves in mono `--mu`, then a mono count of lines below on the right). Where theory splits without a name, an italic brass "Splits n ways" previews that position; the previewed entry gets the 2px brass left rule.
 - The puzzle theme list sits in the report column as wrapped text tabs with a brass underline.
 
 ---
@@ -154,6 +157,11 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 
 **2026-12-04: time control labels (approved)**
 - Time controls are spelled out ("10 min", "3 min + 2 sec", "30 sec", "1 day per move"). Home puts the capitalized type in front ("Rapid · 10 min · Dec 4"); picker rows show only the length, since the section names the type. Unrated games get a small uppercase "Casual" tag (hairline border, `--mu`).
+
+**2026-12-04: Openings, phase 1 (approved)**
+- Added the Openings tab: an A–Z index with search and "From your games", and a page for every named Lichess line with its variation tree, transpositions and your record. The opening name in Review's report links to its page; the Home entry is no longer "Coming soon".
+- Data: `tools/build_openings.mjs` also writes `public/openings-index.json` (every named line with its moves, and lines that reach the same position by another move order).
+- Back links (`.back-link`) no longer wrap on phones.
 
 **2026-12-04: board interaction (approved)**
 - Added click-to-move with legal-move dots and capture rings. Dragging lifts the piece immediately, at normal size and with no ghost, and drawn arrows show only on release.

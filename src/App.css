@@ -52,7 +52,7 @@
 .sources { display: flex; flex-direction: column; gap: 12px; }
 .sources .section-head:not(:first-child) { margin-top: 16px; }
 .report-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.back-link { font-size: 0.875rem; }
+.back-link { font-size: 0.875rem; white-space: nowrap; }
 .home-cta { align-self: flex-start; margin-top: 8px; }
 .inline-form { display: flex; gap: 8px; }
 .gamelist { list-style: none; margin: 0; padding: 0; }
@@ -338,3 +338,34 @@ button.danger { color: var(--red); }
 button.danger:hover { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
 .site-footer { display: flex; gap: 16px; align-items: baseline; padding-top: 16px; border-top: 1px solid var(--rule); }
 .site-footer button { font-size: 0.875rem; }
+
+/* ---- Openings ------------------------------------------------------------------ */
+.opening-search { max-width: 520px; }
+.opening-rows { list-style: none; margin: 0; padding: 0; }
+.opening-rows li { border-bottom: 1px solid var(--rule); }
+.opening-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 8px 4px; color: var(--tx); align-items: baseline; }
+.opening-row:hover { text-decoration: none; background: var(--row-hi); }
+.opening-row:hover .opening-row-name { color: var(--brass); }
+.opening-row-name { font-family: var(--serif); font-size: 19px; font-weight: 500; line-height: 1.2; }
+.opening-row-moves { grid-column: 1 / -1; }
+.opening-rows.compact .opening-row-name { font-size: 17px; }
+.opening-tally .win { color: var(--brass); }
+.opening-tally .loss { color: var(--red); }
+.opening-families { list-style: none; margin: 8px 0 0; padding: 0; columns: 3; column-gap: 36px; }
+.opening-families li { break-inside: avoid; padding: 3px 0; }
+.opening-families a { color: var(--tx); }
+.opening-families a:hover { color: var(--brass); }
+
+/* Variation tree: nested text with hairline indent guides; the previewed entry gets the brass rule */
+.vtree { list-style: none; margin: 4px 0 0; padding: 0; }
+.vtree.nested { margin: 0 0 0 9px; padding-left: 8px; border-left: 1px solid var(--rule); }
+.vtree-row { display: flex; align-items: baseline; gap: 6px; padding: 3px 0 3px 4px; border-left: 2px solid transparent; }
+.vtree-row.on { border-left-color: var(--brass); }
+.vtree-toggle { flex: none; width: 18px; padding: 0; color: var(--mu); align-self: center; display: inline-flex; justify-content: center; }
+.vtree-name { color: var(--tx); font-weight: 500; }
+.vtree-name:hover { color: var(--brass); }
+.vtree-split { font-style: italic; font-size: 0.875rem; }
+.vtree-moves { padding: 0; font-size: 0.78rem; color: var(--mu); font-weight: 400; text-align: left; }
+.vtree-moves:hover { color: var(--tx); }
+.vtree-count { margin-left: auto; padding-left: 8px; flex: none; }
+@media (max-width: 720px) { .opening-families { columns: 2; } }

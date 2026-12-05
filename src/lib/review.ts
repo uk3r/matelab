@@ -43,11 +43,11 @@ export const ERROR_CLASSES: Classification[] = ['mistake', 'miss', 'missedWin', 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 
 let bookPromise: Promise<Record<string, string | 1>> | null = null
-function loadBook() {
+export function loadBook() {
   bookPromise ??= fetch('/openings.json').then((r) => r.json()).catch(() => ({}))
   return bookPromise
 }
-const bookKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
+export const bookKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
 
 /** The moved piece is left where the opponent can win it: a real sacrifice, not a trade. */
 function isSacrifice(fenBefore: string, uci: string): boolean {

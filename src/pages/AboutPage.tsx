@@ -4,7 +4,7 @@ export default function AboutPage({ repoUrl }: { repoUrl: string | null }) {
     <main className="home account about">
       <h1 className="home-greeting">About MateLab.</h1>
       <p className="margin-note account-note">
-        A chess training site for reviewing your games, solving puzzles and, soon, learning openings. It’s free and
+        A chess training site for reviewing your games, solving puzzles and learning openings. It’s free and
         open-source, and Stockfish runs on your own device.
       </p>
 

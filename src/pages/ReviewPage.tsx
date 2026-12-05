@@ -13,6 +13,7 @@ import { saveMyPuzzles, themeLabel } from '../lib/puzzles'
 import { EvalBar } from '../components/EvalBar'
 import { EvalGraph } from '../components/EvalGraph'
 import { MoveList } from '../components/MoveList'
+import { nameFromBook, openingHref } from '../lib/openings'
 
 const EMPTY_GAME: GameData = { headers: {}, startFen: START_FEN, moves: [] }
 /** Classes that need no "best was" arrow, and classes that tint the board in their own color. */
@@ -371,7 +372,7 @@ export default function ReviewPage({ active, onPractice, ref }: Props) {
             <p className="headline">
               {h.White ?? 'White'} <span className="muted">vs</span> {h.Black ?? 'Black'}
             </p>
-            {review.opening && <p className="margin-note">{review.opening}</p>}
+            {review.opening && <p className="margin-note"><a href={openingHref(nameFromBook(review.opening))}>{review.opening}</a></p>}
             <p className="muted small">Step through the moves, or click a move on the scoresheet. Errors are marked in the margin.</p>
           </div>
         )}

@@ -6,22 +6,32 @@ import SettingsPage from './pages/SettingsPage'
 import AboutPage from './pages/AboutPage'
 import ReviewPage, { type ReviewHandle } from './pages/ReviewPage'
 import PuzzlesPage, { type PuzzlesHandle } from './pages/PuzzlesPage'
+import OpeningsPage, { type OpeningRoute } from './pages/OpeningsPage'
 import { currentTheme, setTheme, type Theme } from './lib/theme'
 import { signOut, useSession } from './lib/account'
 import './App.css'
 
-type Tab = 'home' | 'review' | 'puzzles' | 'account' | 'settings' | 'about'
+type Tab = 'home' | 'review' | 'openings' | 'puzzles' | 'account' | 'settings' | 'about'
 
 // The public source code (AGPL). Set once the repository exists.
 const REPO_URL: string | null = 'https://github.com/uk3r/matelab'
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Home' },
   { key: 'review', label: 'Review' },
+  { key: 'openings', label: 'Openings' },
   { key: 'puzzles', label: 'Puzzles' },
 ]
 
+// Opening pages have links: #/openings, #/openings/<name>, #/openings/<name>/<n> for the nth line of that name.
+function parseHash(): OpeningRoute | null {
+  const m = location.hash.match(/^#\/openings(?:\/([^/]+)(?:\/(\d+))?)?\/?$/)
+  return m ? { slug: m[1] ?? null, k: m[2] ? Number(m[2]) - 1 : 0 } : null
+}
+const routeHash = (r: OpeningRoute) => `#/openings${r.slug ? `/${r.slug}` : ''}${r.k ? `/${r.k + 1}` : ''}`
+
 export default function App() {
-  const [tab, setTab] = useState<Tab>('home')
+  const [tab, setTab] = useState<Tab>(() => (parseHash() ? 'openings' : 'home'))
+  const [opening, setOpening] = useState<OpeningRoute>(() => parseHash() ?? { slug: null, k: 0 })
   const reviewRef = useRef<ReviewHandle>(null)
   const puzzlesRef = useRef<PuzzlesHandle>(null)
   const session = useSession()
@@ -38,6 +48,23 @@ export default function App() {
     return () => document.removeEventListener('mousedown', close)
   }, [menuOpen])
   const go = (t: Tab) => { setTab(t); setMenuOpen(false) }
+
+  // Following an opening link (or Back/Forward) opens that page; other tabs keep the address bare.
+  const lastTab = useRef<Tab>('home') // where Back returns to from an opening page
+  useEffect(() => {
+    const onHash = () => {
+      const r = parseHash()
+      if (r) { setOpening(r); setTab('openings'); window.scrollTo(0, 0) }
+      else if (!location.hash) setTab((t) => (t === 'openings' ? lastTab.current : t))
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  useEffect(() => {
+    if (tab !== 'openings') lastTab.current = tab
+    const want = tab === 'openings' ? routeHash(opening) : ''
+    if (location.hash !== want) history.replaceState(null, '', want || location.pathname + location.search)
+  }, [tab, opening])
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -114,6 +141,16 @@ export default function App() {
           onPractice={(t) => {
             setPuzzleTheme(t)
             setTab('puzzles')
+          }}
+        />
+      </div>
+      <div className="page" hidden={tab !== 'openings'}>
+        <OpeningsPage
+          route={opening}
+          active={tab === 'openings'}
+          onLoadPgn={(pgn, perspective) => {
+            reviewRef.current?.loadPgn(pgn, perspective)
+            setTab('review')
           }}
         />
       </div>
