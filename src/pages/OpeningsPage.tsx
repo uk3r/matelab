@@ -5,6 +5,8 @@ import { MoveList } from '../components/MoveList'
 import { VariationTree } from '../components/VariationTree'
 import { OpeningLearn } from '../components/OpeningLearn'
 import { OpeningPractice } from '../components/OpeningPractice'
+import { RepertoireBuilder } from '../components/RepertoireBuilder'
+import { addLine, loadRepertoires, repLines, saveRepertoires, type Conflict } from '../lib/repertoire'
 import { loadProgress } from '../lib/learn'
 import { formatTimeControl, timeClassLabel, useGames } from '../lib/games'
 import { START_FEN } from '../lib/game'
@@ -29,6 +31,10 @@ export default function OpeningsPage({ route, active, onLoadPgn }: Props) {
 
   if (error) return <main className="home"><p className="error">Could not load the openings.</p></main>
   if (!data) return <main className="home"><p className="muted small">Loading openings…</p></main>
+  if (route.slug === 'repertoire-white' || route.slug === 'repertoire-black') {
+    const side = route.slug === 'repertoire-white' ? 'w' : 'b'
+    return <RepertoireBuilder data={data} side={side} mine={mine} active={active} />
+  }
   const name = route.slug ? data.bySlug.get(route.slug) : null
   if (!name) return <OpeningsIndex data={data} mine={mine} missing={!!route.slug} />
   return <OpeningView key={`${name}/${route.k}`} data={data} name={name} k={route.k} mine={mine} active={active} onLoadPgn={onLoadPgn} />
@@ -88,6 +94,24 @@ function OpeningsIndex({ data, mine, missing }: { data: Openings; mine: GameOpen
         </section>
       ) : (
         <>
+          <section className="tc-section">
+            <div className="tc-head">
+              <span className="tc-title">Your repertoire</span>
+            </div>
+            <ul className="opening-rows">
+              {(['w', 'b'] as const).map((c) => {
+                const n = repLines(loadRepertoires()[c]).length
+                return (
+                  <li key={c}>
+                    <a className="opening-row" href={`#/openings/repertoire-${c === 'w' ? 'white' : 'black'}`}>
+                      <span className="opening-row-name">As {c === 'w' ? 'White' : 'Black'}</span>
+                      <span className="mono small opening-tally">{n ? `${n} line${n === 1 ? '' : 's'}` : 'Start building →'}</span>
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
           {yours.length > 0 && (
             <section className="tc-section">
               <div className="tc-head">
@@ -238,6 +262,7 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
           <div className="label brass">{main.eco} · {main.family}</div>
           <p className="headline">{name}</p>
           {isFamilyOnly && <p className="muted small">This family has no line of its own name; showing its shortest line, {main.name}.</p>}
+          <AddToRepertoire sans={main.sans} label={main.name} />
           {preview && (
             <p className="margin-note">
               Previewing {numbered(preview.slice(main.sans.length), main.sans.length)}.{' '}
@@ -314,5 +339,33 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
         </section>
       </aside>
     </main>
+  )
+}
+
+/** "Add to White / Black repertoire" for a line, with a Replace offer when it clashes with your own move. */
+export function AddToRepertoire({ sans, label }: { sans: string[]; label: string }) {
+  const [msg, setMsg] = useState<{ text: string; side?: 'w' | 'b'; conflict?: Conflict } | null>(null)
+  const add = (side: 'w' | 'b', replace = false) => {
+    const all = loadRepertoires()
+    const r = addLine(all[side], side, sans, replace)
+    saveRepertoires({ ...all, [side]: r.rep })
+    const where = side === 'w' ? 'White' : 'Black'
+    setMsg(r.conflict
+      ? { text: `Added up to move ${Math.floor(r.conflict.ply / 2) + 1}: your ${where} repertoire plays ${r.conflict.existing} there, not ${r.conflict.wanted}.`, side, conflict: r.conflict }
+      : { text: `${label} is in your ${where} repertoire.` })
+  }
+  return (
+    <div className="add-rep">
+      <span className="muted small">Add to repertoire:</span>
+      <button className="link small" onClick={() => add('w')}>White</button>
+      <button className="link small" onClick={() => add('b')}>Black</button>
+      {msg && (
+        <p className="small muted add-rep-msg">
+          {msg.text}{' '}
+          {msg.conflict && <button className="link small" onClick={() => add(msg.side!, true)}>Replace {msg.conflict.existing}</button>}{' '}
+          <a className="small" href={`#/openings/repertoire-${(msg.side ?? 'w') === 'w' ? 'white' : 'black'}`}>Open the repertoire →</a>
+        </p>
+      )}
+    </div>
   )
 }

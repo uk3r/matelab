@@ -406,3 +406,15 @@ button.danger:hover { color: var(--red); text-decoration: underline; text-underl
 .practice-events li { padding-left: 12px; border-left: 2px solid var(--rule-strong); }
 .practice-events li.ok { border-left-color: var(--brass); }
 .practice-events li.bad { border-left-color: var(--cls-mistake); }
+
+/* Repertoire */
+.text-tabs a.tab-link { padding: 2px 0; color: var(--mu); font-weight: 500; border-bottom: 1px solid transparent; }
+.text-tabs a.tab-link:hover { color: var(--tx); text-decoration: none; }
+.text-tabs a.tab-link.on { color: var(--tx); border-bottom-color: var(--brass); }
+.split-list li.in-rep > button { border-left-color: var(--brass); }
+.split-list .add-line { margin: 0 0 4px 12px; }
+.brass-text { color: var(--brass); }
+.learn-msg .loss { color: var(--red); }
+.learn-msg .casual-tag { margin-left: 8px; }
+.add-rep { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.add-rep-msg { flex-basis: 100%; margin: 0; }

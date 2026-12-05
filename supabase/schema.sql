@@ -13,6 +13,7 @@ create table if not exists public.user_data (
 
 -- Added for Openings (safe to run again on an existing table).
 alter table public.user_data add column if not exists opening_progress jsonb; -- lines learned, practice results
+alter table public.user_data add column if not exists repertoire jsonb;       -- your White and Black repertoires
 
 -- Row Level Security: each person can only see and change their own row.
 alter table public.user_data enable row level security;

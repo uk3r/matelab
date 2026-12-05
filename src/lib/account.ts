@@ -16,6 +16,7 @@ const KEYS = {
   depth: 'matelab.reviewDepth',
   board: 'matelab.boardSettings',
   openings: 'matelab.openingProgress',
+  repertoire: 'matelab.repertoire',
 } as const
 const SYNCED = new Set<string>(Object.values(KEYS))
 
@@ -26,6 +27,7 @@ type Row = {
   my_puzzles_solved: string[] | null
   settings: { reviewDepth?: string; board?: unknown } | null
   opening_progress?: Times | null
+  repertoire?: Reps | null
 }
 
 // ---- Session store ----------------------------------------------------------------
@@ -52,6 +54,7 @@ function localRow(): Row {
     my_puzzles_solved: getJson(KEYS.solved),
     settings: { reviewDepth: localStorage.getItem(KEYS.depth) ?? undefined, board: getJson(KEYS.board) ?? undefined },
     opening_progress: getJson(KEYS.openings),
+    repertoire: getJson(KEYS.repertoire),
   }
 }
 
@@ -74,6 +77,23 @@ function mergeLatest(a?: Times | null, b?: Times | null): Times | null {
   return { ...a, ...b, learned, practice: { level: b?.practice?.level ?? a?.practice?.level, results } }
 }
 
+// Repertoires: the more recently edited copy wins (so removed lines stay removed), and replies
+// the other copy prepared at positions it still has are added.
+type Reps = { w?: Record<string, string[]>; b?: Record<string, string[]>; updated?: number }
+function mergeReps(a?: Reps | null, b?: Reps | null): Reps | null {
+  if (!a || !b) return a ?? b ?? null
+  const [older, newer] = (a.updated ?? 0) > (b.updated ?? 0) ? [b, a] : [a, b]
+  const out: Reps = { updated: newer.updated }
+  for (const side of ['w', 'b'] as const) {
+    const merged: Record<string, string[]> = { ...newer[side] }
+    for (const [pos, moves] of Object.entries(older[side] ?? {})) {
+      if (merged[pos] && pos.split(' ')[1] !== side) merged[pos] = [...new Set([...merged[pos], ...moves])]
+    }
+    out[side] = merged
+  }
+  return out
+}
+
 /** Combine the account's data with what this browser already has, keeping the most. */
 function merge(cloud: Row, local: Row): Row {
   const byId = new Map<string, { id: string }>()
@@ -87,6 +107,7 @@ function merge(cloud: Row, local: Row): Row {
     settings: { ...local.settings, ...cloud.settings },
     // Learned lines from both, keeping the latest time for each.
     opening_progress: mergeLatest(cloud.opening_progress, local.opening_progress),
+    repertoire: mergeReps(cloud.repertoire, local.repertoire),
   }
 }
 
@@ -98,6 +119,7 @@ function writeLocal(r: Row) {
   setLocal(KEYS.depth, r.settings?.reviewDepth ?? null)
   setLocal(KEYS.board, r.settings?.board ? JSON.stringify(r.settings.board) : null)
   setLocal(KEYS.openings, r.opening_progress ? JSON.stringify(r.opening_progress) : null)
+  setLocal(KEYS.repertoire, r.repertoire ? JSON.stringify(r.repertoire) : null)
 }
 
 // ---- Pushing changes ----------------------------------------------------------------
@@ -107,9 +129,11 @@ async function push() {
   const row: Partial<Row> = localRow()
   let { error } = await supabase.from('user_data').upsert({ user_id: session.user.id, ...row, updated_at: new Date().toISOString() })
   // Until supabase/schema.sql's newer columns are added, save everything else.
-  if (error && /opening_progress/.test(error.message)) {
-    delete row.opening_progress
-    ;({ error } = await supabase.from('user_data').upsert({ user_id: session.user.id, ...row, updated_at: new Date().toISOString() }))
+  for (const col of ['opening_progress', 'repertoire'] as const) {
+    if (error && error.message.includes(col)) {
+      delete row[col]
+      ;({ error } = await supabase.from('user_data').upsert({ user_id: session.user.id, ...row, updated_at: new Date().toISOString() }))
+    }
   }
   if (error) console.warn('MateLab: could not save to your account.', error.message)
 }

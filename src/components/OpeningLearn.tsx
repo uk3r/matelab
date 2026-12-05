@@ -9,6 +9,7 @@ import { START_FEN, moveToUci, uciLineToSan } from '../lib/game'
 import { bookKey, formatScore, loadBook, winPercent } from '../lib/review'
 import { explainWrong } from '../lib/explain'
 import { useBoardSettings } from '../lib/boardSettings'
+import { addLine, loadRepertoires, saveRepertoires } from '../lib/repertoire'
 import {
   explainOpeningMove, findTraps, isLearned, loadProgress, markLearned, namedBelow, sanToUci, type Progress, type Trap,
 } from '../lib/learn'
@@ -376,6 +377,14 @@ export function OpeningLearn({ data, main, node, name, tabs, active, onProgress 
               {phase === 'done' && mode === 'all' && queue.length > 0 && <button className="primary" onClick={nextInQueue}>Next variation</button>}
               {phase === 'done' && mode === 'random' && <button className="primary" onClick={() => chooseMode('random')}>Another variation</button>}
               {(phase === 'done' || phase === 'split') && <button onClick={() => begin(target, true)}>Learn it again</button>}
+              {(phase === 'done' || phase === 'split') && (
+                <button onClick={() => {
+                  const all = loadRepertoires()
+                  const r = addLine(all[side], side, walk, true)
+                  saveRepertoires({ ...all, [side]: r.rep })
+                  say({ ...msg, body: `Added to your ${sideName(side)} repertoire.` })
+                }}>Add to repertoire</button>
+              )}
             </div>
           </div>
         )}

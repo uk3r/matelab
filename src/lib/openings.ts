@@ -115,7 +115,10 @@ export function numbered(sans: string[], from = 0): string {
 }
 
 // ---- Your games ----------------------------------------------------------------------
-export type GameOpening = { game: ChessComGame; color: 'w' | 'b'; result: 'win' | 'loss' | 'draw'; positions: Set<string>; book: string | null }
+export type GameOpening = {
+  game: ChessComGame; color: 'w' | 'b'; result: 'win' | 'loss' | 'draw'; positions: Set<string>; book: string | null
+  bookSans: string[] // the moves up to the deepest named book position
+}
 
 const gameCache = new Map<string, GameOpening>()
 
@@ -133,15 +136,17 @@ export async function gameOpenings(games: ChessComGame[], username: string): Pro
       const positions = new Set<string>()
       let name: string | null = null
       let inBook = true
-      for (const m of c.history().slice(0, 60)) {
+      const history = c.history().slice(0, 60)
+      let bookPly = 0
+      history.forEach((m, i) => {
         replay.move(m)
         const k = bookKey(replay.fen())
         positions.add(k)
         const b = inBook ? book[k] : undefined
-        if (typeof b === 'string') name = nameFromBook(b)
+        if (typeof b === 'string') { name = nameFromBook(b); bookPly = i + 1 }
         else if (!b) inBook = false
-      }
-      entry = { game: g, color: g.white.username.toLowerCase() === me ? 'w' : 'b', result: resultFor(g, username), positions, book: name }
+      })
+      entry = { game: g, color: g.white.username.toLowerCase() === me ? 'w' : 'b', result: resultFor(g, username), positions, book: name, bookSans: history.slice(0, bookPly) }
       gameCache.set(g.url, entry)
     }
     return [entry]
