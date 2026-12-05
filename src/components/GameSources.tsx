@@ -6,10 +6,10 @@ type Props = {
   activeUrl: string | null
 }
 
-const USER_KEY = 'outpost.chesscomUser'
+const USER_KEY = 'matelab.chesscomUser'
 
 export function GameSources({ onLoadPgn, activeUrl }: Props) {
-  const [username, setUsername] = useState(() => localStorage.getItem(USER_KEY) ?? 'uk3r')
+  const [username, setUsername] = useState(() => localStorage.getItem(USER_KEY) ?? '')
   const [games, setGames] = useState<ChessComGame[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)

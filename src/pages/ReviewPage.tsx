@@ -16,7 +16,7 @@ const LIVE_DEPTH = 24
 
 const DEPTHS = { fast: 14, standard: 18, deep: 22 } as const
 type DepthKey = keyof typeof DEPTHS
-const DEPTH_KEY = 'outpost.reviewDepth'
+const DEPTH_KEY = 'matelab.reviewDepth'
 
 type Exploration = { basePly: number; moves: Move[]; idx: number }
 
@@ -88,7 +88,7 @@ export default function ReviewPage({ active, onPractice }: Props) {
     setProgress(null)
     setReview(result)
     // Save your own mistakes as puzzles (only for games you played, by Chess.com username).
-    const me = localStorage.getItem('outpost.chesscomUser')?.toLowerCase()
+    const me = localStorage.getItem('matelab.chesscomUser')?.toLowerCase()
     const side = me && g.headers.White?.toLowerCase() === me ? 'w' : me && g.headers.Black?.toLowerCase() === me ? 'b' : null
     if (result && side) saveMyPuzzles(puzzlesFromGame(g, result, side))
   }, [])

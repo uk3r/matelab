@@ -12,7 +12,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <span className="brand">Outpost</span>
+        <span className="brand">MateLab</span>
         <nav className="tabs">
           <button className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>Review</button>
           <button className={tab === 'puzzles' ? 'on' : ''} onClick={() => setTab('puzzles')}>Puzzles</button>

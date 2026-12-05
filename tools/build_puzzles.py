@@ -1,4 +1,4 @@
-"""Build Outpost's puzzle set from the Lichess puzzle database (CC0).
+"""Build MateLab's puzzle set from the Lichess puzzle database (CC0).
 
 Usage:  python -I tools/build_puzzles.py <lichess_db_puzzle.csv.zst> <output dir>
 

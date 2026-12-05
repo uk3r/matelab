@@ -92,7 +92,7 @@ export async function pickPuzzle(rating: number, theme: string, exclude: Set<str
 export type Attempt = { id: string; rating: number; solved: boolean; at: number }
 export type PuzzleStats = { rating: number; played: number; streak: number; best: number; history: Attempt[] }
 
-const STATS_KEY = 'outpost.puzzleStats'
+const STATS_KEY = 'matelab.puzzleStats'
 
 export function loadStats(): PuzzleStats {
   try {
@@ -123,8 +123,8 @@ export function recordAttempt(stats: PuzzleStats, puzzle: Puzzle, solved: boolea
 
 // ---- Puzzles from your own games ------------------------------------------------
 
-const MINE_KEY = 'outpost.myPuzzles'
-const MINE_DONE_KEY = 'outpost.myPuzzlesSolved'
+const MINE_KEY = 'matelab.myPuzzles'
+const MINE_DONE_KEY = 'matelab.myPuzzlesSolved'
 
 export function loadMyPuzzles(): Puzzle[] {
   try {
