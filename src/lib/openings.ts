@@ -118,6 +118,7 @@ export function numbered(sans: string[], from = 0): string {
 export type GameOpening = {
   game: ChessComGame; color: 'w' | 'b'; result: 'win' | 'loss' | 'draw'; positions: Set<string>; book: string | null
   bookSans: string[] // the moves up to the deepest named book position
+  sans: string[] // the game's first 60 moves
 }
 
 const gameCache = new Map<string, GameOpening>()
@@ -146,7 +147,7 @@ export async function gameOpenings(games: ChessComGame[], username: string): Pro
         if (typeof b === 'string') { name = nameFromBook(b); bookPly = i + 1 }
         else if (!b) inBook = false
       })
-      entry = { game: g, color: g.white.username.toLowerCase() === me ? 'w' : 'b', result: resultFor(g, username), positions, book: name, bookSans: history.slice(0, bookPly) }
+      entry = { game: g, color: g.white.username.toLowerCase() === me ? 'w' : 'b', result: resultFor(g, username), positions, book: name, bookSans: history.slice(0, bookPly), sans: history }
       gameCache.set(g.url, entry)
     }
     return [entry]

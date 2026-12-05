@@ -12,7 +12,7 @@ import {
   addLine, loadRepertoires, movesAt, removeMove, repLines, saveRepertoires, suggestFromGames, type Conflict, type Repertoires,
 } from '../lib/repertoire'
 
-type Props = { data: Openings; side: Color; mine: GameOpening[]; active: boolean }
+type Props = { data: Openings; side: Color; mine: GameOpening[]; active: boolean; at?: string[] }
 type Note = { tone: 'ok' | 'bad' | 'info'; text: string; conflict?: { sans: string[]; c: Conflict }; undo?: Repertoires }
 
 const sideName = (c: Color) => (c === 'w' ? 'White' : 'Black')
@@ -24,15 +24,16 @@ const token = (name: string) => getComputedStyle(document.documentElement).getPr
  * reply you want to be ready for. Book moves (with names and how often masters play them) are
  * offered at each step; anything else is allowed and marked off book.
  */
-export function RepertoireBuilder({ data, side, mine, active }: Props) {
+export function RepertoireBuilder({ data, side, mine, active, at }: Props) {
   const [reps, setReps] = useState<Repertoires>(loadRepertoires)
-  const [path, setPath] = useState<string[]>([])
+  const [path, setPath] = useState<string[]>(at ?? [])
   const [note, setNote] = useState<Note | null>(null)
   const [skipped, setSkipped] = useState<Set<string>>(new Set())
   const [book, setBook] = useState<Record<string, string | 1>>({})
   const [pop, setPop] = useState<Record<string, Record<string, number>>>({})
   useEffect(() => { void loadBook().then(setBook); void loadPopularity().then(setPop) }, [])
-  useEffect(() => { setPath([]); setNote(null) }, [side])
+  const [firstSide] = useState(side)
+  useEffect(() => { if (side !== firstSide) { setPath([]); setNote(null) } }, [side, firstSide])
 
   const rep = reps[side]
   const moves = useMemo(() => playSans(path), [path])

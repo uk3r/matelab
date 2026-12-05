@@ -351,6 +351,14 @@ button.danger:hover { color: var(--red); text-decoration: underline; text-underl
 .opening-rows.compact .opening-row-name { font-size: 17px; }
 .opening-tally .win { color: var(--brass); }
 .opening-tally .loss { color: var(--red); }
+.report-summary { margin: 16px 0 8px; }
+.report-summary .facts { margin-top: 8px; }
+.report-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 8px 4px; align-items: baseline; }
+.report-row .opening-row-name { color: var(--tx); }
+.report-row .opening-row-name .mono { font-size: 0.82em; }
+.report-links { grid-column: 1 / -1; display: flex; gap: 16px; }
+.opening-tally.score-low { color: var(--cls-mistake); }
+.opening-tally.score-high { color: var(--brass); }
 .opening-families { list-style: none; margin: 8px 0 0; padding: 0; columns: 3; column-gap: 36px; }
 .opening-families li { break-inside: avoid; padding: 3px 0; }
 .opening-families a { color: var(--tx); }

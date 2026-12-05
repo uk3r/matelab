@@ -15,7 +15,7 @@ import {
 import { nameFromBook, nodeAt, numbered, playSans, variationTree, type Line, type Openings, type TrieNode } from '../lib/openings'
 
 type Props = {
-  data: Openings; main: Line; node: TrieNode; name: string; tabs: ReactNode; active: boolean
+  data: Openings; main: Line; node: TrieNode; name: string; tabs: ReactNode; active: boolean; initialSide?: Color
   onProgress: (p: Progress) => void
   onReview: (pgn: string, perspective: string) => void
 }
@@ -32,9 +32,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const fenOf = (sans: string[]) => (sans.length ? playSans(sans).at(-1)!.after : START_FEN)
 
 /** Play the opening against Stockfish: book moves while the bot knows them, then its level. */
-export function OpeningPractice({ data, main, node, name, tabs, active, onProgress, onReview }: Props) {
+export function OpeningPractice({ data, main, node, name, tabs, active, initialSide, onProgress, onReview }: Props) {
   const boardSettings = useBoardSettings()
-  const [side, setSide] = useState<Color>(/Defen[cs]e|Countergambit/.test(main.name) ? 'b' : 'w')
+  const [side, setSide] = useState<Color>(initialSide ?? (/Defen[cs]e|Countergambit/.test(main.name) ? 'b' : 'w'))
   const [opponent, setOpponent] = useState<Opponent>('popular')
   const [bookDepth, setBookDepth] = useState(0)
   const [startAt, setStartAt] = useState<'start' | 'end'>('start')

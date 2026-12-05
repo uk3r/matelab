@@ -8,6 +8,8 @@ import { OpeningPractice } from '../components/OpeningPractice'
 import { RepertoireBuilder } from '../components/RepertoireBuilder'
 import { OpeningDrill } from '../components/OpeningDrill'
 import { allItems, buildQueue, loadCards } from '../lib/drill'
+import { OpeningsReport } from '../components/OpeningsReport'
+import { parseAt } from '../lib/report'
 import { addLine, loadRepertoires, repLines, saveRepertoires, type Conflict } from '../lib/repertoire'
 import { loadProgress } from '../lib/learn'
 import { formatTimeControl, timeClassLabel, useGames } from '../lib/games'
@@ -17,7 +19,7 @@ import {
   variationTree, type GameOpening, type Line, type Openings, type Tally,
 } from '../lib/openings'
 
-export type OpeningRoute = { slug: string | null; k: number }
+export type OpeningRoute = { slug: string | null; k: number; q?: string }
 type Props = { route: OpeningRoute; active: boolean; onLoadPgn: (pgn: string, perspective: string, url: string) => void }
 
 /** Openings: the A–Z index with search, or one opening's page with its variation tree. */
@@ -35,12 +37,19 @@ export default function OpeningsPage({ route, active, onLoadPgn }: Props) {
   if (!data) return <main className="home"><p className="muted small">Loading openings…</p></main>
   if (route.slug === 'repertoire-white' || route.slug === 'repertoire-black') {
     const side = route.slug === 'repertoire-white' ? 'w' : 'b'
-    return <RepertoireBuilder data={data} side={side} mine={mine} active={active} />
+    return <RepertoireBuilder key={route.q ?? ''} data={data} side={side} mine={mine} active={active} at={parseAt(route.q)} />
   }
-  if (route.slug === 'drill') return <OpeningDrill scope={null} title="Your whole repertoire" label="Drill" active={active} />
+  if (route.slug === 'drill') {
+    const at = parseAt(route.q)
+    return <OpeningDrill scope={at.length ? at : null} title={at.length ? `Your repertoire from ${numbered(at)}` : 'Your whole repertoire'} label="Drill" active={active} />
+  }
+  if (route.slug === 'report') return <OpeningsReport mine={mine} />
   const name = route.slug ? data.bySlug.get(route.slug) : null
   if (!name) return <OpeningsIndex data={data} mine={mine} missing={!!route.slug} />
-  return <OpeningView key={`${name}/${route.k}`} data={data} name={name} k={route.k} mine={mine} active={active} onLoadPgn={onLoadPgn} />
+  const params = new URLSearchParams(route.q ?? '')
+  const tab = params.get('tab')
+  const side = params.get('side') === 'w' ? 'w' : params.get('side') === 'b' ? 'b' : undefined
+  return <OpeningView key={`${name}/${route.k}/${tab}`} data={data} name={name} k={route.k} tab={tab} side={side} mine={mine} active={active} onLoadPgn={onLoadPgn} />
 }
 
 /** "Drill now (n due)" beside Your repertoire, when there's anything to drill. */
@@ -125,6 +134,12 @@ function OpeningsIndex({ data, mine, missing }: { data: Openings; mine: GameOpen
                   </li>
                 )
               })}
+              <li>
+                <a className="opening-row" href="#/openings/report">
+                  <span className="opening-row-name">Your openings report</span>
+                  <span className="mono muted small opening-tally">Where you leave your repertoire →</span>
+                </a>
+              </li>
             </ul>
           </section>
           {yours.length > 0 && (
@@ -178,7 +193,7 @@ function LineRow({ data, line }: { data: Openings; line: Line }) {
   )
 }
 
-function TallyText({ t }: { t: Tally }) {
+export function TallyText({ t }: { t: Tally }) {
   return (
     <span className="mono small opening-tally">
       {t.games} game{t.games === 1 ? '' : 's'} · <span className="win">+{t.win}</span> ={t.draw} <span className="loss">−{t.loss}</span> · {scorePct(t)}%
@@ -187,15 +202,15 @@ function TallyText({ t }: { t: Tally }) {
 }
 
 // ---- One opening ----------------------------------------------------------------------
-type ViewProps = { data: Openings; name: string; k: number; mine: GameOpening[]; active: boolean; onLoadPgn: Props['onLoadPgn'] }
+type ViewProps = { data: Openings; name: string; k: number; tab: string | null; side?: 'w' | 'b'; mine: GameOpening[]; active: boolean; onLoadPgn: Props['onLoadPgn'] }
 
-function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
+function OpeningView({ data, name, k, tab, side, mine, active, onLoadPgn }: ViewProps) {
   const lines = useMemo(() => linesFor(data, name), [data, name])
   const main = lines[Math.min(k, lines.length - 1)]
   const node = useMemo(() => nodeAt(data, main.sans)!, [data, main])
   const tree = useMemo(() => variationTree(node), [node])
   const isFamilyOnly = !data.byName.has(name)
-  const [mode, setMode] = useState<'overview' | 'learn' | 'practice' | 'drill'>('overview')
+  const [mode, setMode] = useState<'overview' | 'learn' | 'practice' | 'drill'>(tab === 'learn' || tab === 'practice' || tab === 'drill' ? tab : 'overview')
   const [progress, setProgress] = useState(loadProgress)
 
   // The board shows the main line, or a split point you clicked in the tree ("preview").
@@ -250,7 +265,7 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
     return <OpeningDrill scope={main.sans} title={name} label={`${main.eco} · Drill`} tabs={tabs} active={active} onProgress={() => setProgress(loadProgress())} />
   }
   if (mode === 'practice') {
-    return <OpeningPractice data={data} main={main} node={node} name={name} tabs={tabs} active={active} onProgress={setProgress} onReview={(pgn, who) => onLoadPgn(pgn, who, '')} />
+    return <OpeningPractice initialSide={side} data={data} main={main} node={node} name={name} tabs={tabs} active={active} onProgress={setProgress} onReview={(pgn, who) => onLoadPgn(pgn, who, '')} />
   }
 
   return (

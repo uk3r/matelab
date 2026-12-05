@@ -22,12 +22,13 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'puzzles', label: 'Puzzles' },
 ]
 
-// Opening pages have links: #/openings, #/openings/<name>, #/openings/<name>/<n> for the nth line of that name.
+// Opening pages have links: #/openings, #/openings/<name>, #/openings/<name>/<n> for the nth line of that name,
+// optionally with ?tab=learn|practice|drill, or ?at=<moves> for the repertoire builder and drill.
 function parseHash(): OpeningRoute | null {
-  const m = location.hash.match(/^#\/openings(?:\/([^/]+)(?:\/(\d+))?)?\/?$/)
-  return m ? { slug: m[1] ?? null, k: m[2] ? Number(m[2]) - 1 : 0 } : null
+  const m = location.hash.match(/^#\/openings(?:\/([^/?]+)(?:\/(\d+))?)?\/?(?:\?(.*))?$/)
+  return m ? { slug: m[1] ?? null, k: m[2] ? Number(m[2]) - 1 : 0, ...(m[3] ? { q: m[3] } : {}) } : null
 }
-const routeHash = (r: OpeningRoute) => `#/openings${r.slug ? `/${r.slug}` : ''}${r.k ? `/${r.k + 1}` : ''}`
+const routeHash = (r: OpeningRoute) => `#/openings${r.slug ? `/${r.slug}` : ''}${r.k ? `/${r.k + 1}` : ''}${r.q ? `?${r.q}` : ''}`
 
 export default function App() {
   const [tab, setTab] = useState<Tab>(() => (parseHash() ? 'openings' : 'home'))
