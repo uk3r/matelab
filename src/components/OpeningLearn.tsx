@@ -10,6 +10,7 @@ import { bookKey, formatScore, loadBook, winPercent } from '../lib/review'
 import { explainWrong } from '../lib/explain'
 import { useBoardSettings } from '../lib/boardSettings'
 import { addLine, loadRepertoires, saveRepertoires } from '../lib/repertoire'
+import { addTrapCard, hasTrapCard } from '../lib/drill'
 import {
   explainOpeningMove, findTraps, isLearned, loadProgress, markLearned, namedBelow, sanToUci, type Progress, type Trap,
 } from '../lib/learn'
@@ -44,6 +45,7 @@ export function OpeningLearn({ data, main, node, name, tabs, active, onProgress 
   const [mode, setMode] = useState<Mode>('line')
   const [target, setTarget] = useState<string[]>(main.sans)
   const [walk, setWalk] = useState<string[]>([])
+  const [, setTrapsTick] = useState(0) // re-render after a trap is added to the drills
   const [phase, setPhase] = useState<Phase>('shown')
   const [explore, setExplore] = useState<Explore | null>(null)
   const [msg, setMsg] = useState<Msg | null>(null)
@@ -429,7 +431,12 @@ export function OpeningLearn({ data, main, node, name, tabs, active, onProgress 
                       If they play <strong className="trap-bad mono">{t.san}</strong>, punish it with <strong className="trap-good mono">{t.punishSan}</strong>.
                     </p>
                     <p className="muted small">{t.text}</p>
-                    <button className="link small" onClick={() => tryTrap(t)}>Try it</button>
+                    <div className="actions">
+                      <button className="link small" onClick={() => tryTrap(t)}>Try it</button>
+                      {hasTrapCard(side, [...walk, t.san])
+                        ? <span className="mono muted tiny">In your drills</span>
+                        : <button className="link small" onClick={() => { addTrapCard(side, [...walk, t.san], t.punishSan); setTrapsTick((n) => n + 1) }}>Add to drills</button>}
+                    </div>
                   </li>
                 ))}
               </ul>

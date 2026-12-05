@@ -6,6 +6,8 @@ import { VariationTree } from '../components/VariationTree'
 import { OpeningLearn } from '../components/OpeningLearn'
 import { OpeningPractice } from '../components/OpeningPractice'
 import { RepertoireBuilder } from '../components/RepertoireBuilder'
+import { OpeningDrill } from '../components/OpeningDrill'
+import { allItems, buildQueue, loadCards } from '../lib/drill'
 import { addLine, loadRepertoires, repLines, saveRepertoires, type Conflict } from '../lib/repertoire'
 import { loadProgress } from '../lib/learn'
 import { formatTimeControl, timeClassLabel, useGames } from '../lib/games'
@@ -35,9 +37,21 @@ export default function OpeningsPage({ route, active, onLoadPgn }: Props) {
     const side = route.slug === 'repertoire-white' ? 'w' : 'b'
     return <RepertoireBuilder data={data} side={side} mine={mine} active={active} />
   }
+  if (route.slug === 'drill') return <OpeningDrill scope={null} title="Your whole repertoire" label="Drill" active={active} />
   const name = route.slug ? data.bySlug.get(route.slug) : null
   if (!name) return <OpeningsIndex data={data} mine={mine} missing={!!route.slug} />
   return <OpeningView key={`${name}/${route.k}`} data={data} name={name} k={route.k} mine={mine} active={active} onLoadPgn={onLoadPgn} />
+}
+
+/** "Drill now (n due)" beside Your repertoire, when there's anything to drill. */
+function DrillLink() {
+  const n = useMemo(() => {
+    const store = loadCards()
+    const { due, fresh } = buildQueue(allItems(loadRepertoires(), store), store)
+    return due.length + fresh.length
+  }, [])
+  if (!n) return null
+  return <a className="small brass-text" href="#/openings/drill">Drill now ({n} due)</a>
 }
 
 // ---- Index ----------------------------------------------------------------------------
@@ -97,6 +111,7 @@ function OpeningsIndex({ data, mine, missing }: { data: Openings; mine: GameOpen
           <section className="tc-section">
             <div className="tc-head">
               <span className="tc-title">Your repertoire</span>
+              <DrillLink />
             </div>
             <ul className="opening-rows">
               {(['w', 'b'] as const).map((c) => {
@@ -180,7 +195,7 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
   const node = useMemo(() => nodeAt(data, main.sans)!, [data, main])
   const tree = useMemo(() => variationTree(node), [node])
   const isFamilyOnly = !data.byName.has(name)
-  const [mode, setMode] = useState<'overview' | 'learn' | 'practice'>('overview')
+  const [mode, setMode] = useState<'overview' | 'learn' | 'practice' | 'drill'>('overview')
   const [progress, setProgress] = useState(loadProgress)
 
   // The board shows the main line, or a split point you clicked in the tree ("preview").
@@ -225,10 +240,14 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
       <button className={mode === 'overview' ? 'on' : ''} onClick={() => setMode('overview')}>Overview</button>
       <button className={mode === 'learn' ? 'on' : ''} onClick={() => setMode('learn')}>Learn</button>
       <button className={mode === 'practice' ? 'on' : ''} onClick={() => setMode('practice')}>Practice</button>
+      <button className={mode === 'drill' ? 'on' : ''} onClick={() => setMode('drill')}>Drill</button>
     </div>
   )
   if (mode === 'learn') {
     return <OpeningLearn data={data} main={main} node={node} name={name} tabs={tabs} active={active} onProgress={setProgress} />
+  }
+  if (mode === 'drill') {
+    return <OpeningDrill scope={main.sans} title={name} label={`${main.eco} · Drill`} tabs={tabs} active={active} onProgress={() => setProgress(loadProgress())} />
   }
   if (mode === 'practice') {
     return <OpeningPractice data={data} main={main} node={node} name={name} tabs={tabs} active={active} onProgress={setProgress} onReview={(pgn, who) => onLoadPgn(pgn, who, '')} />

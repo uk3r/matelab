@@ -29,6 +29,7 @@ export default function AboutPage({ repoUrl }: { repoUrl: string | null }) {
           <dt>Pieces</dt><dd>Colin M.L. Burnett, Armando Hernandez Marroquin, Alexis Luengas, Maurizio Monge, pirouetti, therealqtpi, Nikolay Anzarov, James Faure (GPL, Apache, MIT, AGPL, CC BY)</dd>
           <dt>Rules</dt><dd><a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noreferrer">chess.js</a>, BSD</dd>
           <dt>Board</dt><dd><a href="https://github.com/Clariity/react-chessboard" target="_blank" rel="noreferrer">react-chessboard</a>, MIT</dd>
+          <dt>Drills</dt><dd><a href="https://github.com/open-spaced-repetition/ts-fsrs" target="_blank" rel="noreferrer">ts-fsrs</a>, MIT</dd>
           <dt>Fonts</dt><dd>Cormorant Garamond, Archivo, IBM Plex Mono, SIL Open Font License</dd>
           <dt>Games</dt><dd>Chess.com Published-Data API</dd>
         </dl>

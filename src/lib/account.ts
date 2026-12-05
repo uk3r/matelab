@@ -17,6 +17,7 @@ const KEYS = {
   board: 'matelab.boardSettings',
   openings: 'matelab.openingProgress',
   repertoire: 'matelab.repertoire',
+  cards: 'matelab.openingCards',
 } as const
 const SYNCED = new Set<string>(Object.values(KEYS))
 
@@ -28,6 +29,7 @@ type Row = {
   settings: { reviewDepth?: string; board?: unknown } | null
   opening_progress?: Times | null
   repertoire?: Reps | null
+  opening_cards?: Cards | null
 }
 
 // ---- Session store ----------------------------------------------------------------
@@ -55,6 +57,7 @@ function localRow(): Row {
     settings: { reviewDepth: localStorage.getItem(KEYS.depth) ?? undefined, board: getJson(KEYS.board) ?? undefined },
     opening_progress: getJson(KEYS.openings),
     repertoire: getJson(KEYS.repertoire),
+    opening_cards: getJson(KEYS.cards),
   }
 }
 
@@ -94,6 +97,18 @@ function mergeReps(a?: Reps | null, b?: Reps | null): Reps | null {
   return out
 }
 
+// Drill cards: for each card, the copy reviewed last.
+type Cards = { cards?: Record<string, { card: { last_review?: string } }>; newToday?: { date: string; count: number } }
+function mergeCards(a?: Cards | null, b?: Cards | null): Cards | null {
+  if (!a || !b) return a ?? b ?? null
+  const cards = { ...a.cards }
+  const t = (c?: { card: { last_review?: string } }) => (c?.card.last_review ? Date.parse(c.card.last_review) : 0)
+  for (const [k, c] of Object.entries(b.cards ?? {})) if (!cards[k] || t(c) >= t(cards[k])) cards[k] = c
+  const [x, y] = [a.newToday, b.newToday]
+  const newToday = !x || !y ? x ?? y : x.date !== y.date ? (x.date > y.date ? x : y) : x.count >= y.count ? x : y
+  return { cards, newToday }
+}
+
 /** Combine the account's data with what this browser already has, keeping the most. */
 function merge(cloud: Row, local: Row): Row {
   const byId = new Map<string, { id: string }>()
@@ -108,6 +123,7 @@ function merge(cloud: Row, local: Row): Row {
     // Learned lines from both, keeping the latest time for each.
     opening_progress: mergeLatest(cloud.opening_progress, local.opening_progress),
     repertoire: mergeReps(cloud.repertoire, local.repertoire),
+    opening_cards: mergeCards(cloud.opening_cards, local.opening_cards),
   }
 }
 
@@ -120,6 +136,7 @@ function writeLocal(r: Row) {
   setLocal(KEYS.board, r.settings?.board ? JSON.stringify(r.settings.board) : null)
   setLocal(KEYS.openings, r.opening_progress ? JSON.stringify(r.opening_progress) : null)
   setLocal(KEYS.repertoire, r.repertoire ? JSON.stringify(r.repertoire) : null)
+  setLocal(KEYS.cards, r.opening_cards ? JSON.stringify(r.opening_cards) : null)
 }
 
 // ---- Pushing changes ----------------------------------------------------------------
@@ -129,7 +146,7 @@ async function push() {
   const row: Partial<Row> = localRow()
   let { error } = await supabase.from('user_data').upsert({ user_id: session.user.id, ...row, updated_at: new Date().toISOString() })
   // Until supabase/schema.sql's newer columns are added, save everything else.
-  for (const col of ['opening_progress', 'repertoire'] as const) {
+  for (const col of ['opening_progress', 'repertoire', 'opening_cards'] as const) {
     if (error && error.message.includes(col)) {
       delete row[col]
       ;({ error } = await supabase.from('user_data').upsert({ user_id: session.user.id, ...row, updated_at: new Date().toISOString() }))
