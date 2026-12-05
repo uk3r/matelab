@@ -3,6 +3,7 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { fenAt, moveToUci, uciLineToSan, type GameData } from './game'
 import type { GameReview, MoveReview } from './review'
+import type { Puzzle } from './puzzles'
 
 // ---- Rating bands ----------------------------------------------------------
 
@@ -310,9 +311,60 @@ export function coachMove(game: GameData, review: GameReview, i: number, band: B
   return { motifs, tips }
 }
 
+// ---- Puzzles from your own mistakes ---------------------------------------------
+
+/**
+ * Positions where `side` went wrong and exactly one move was clearly best: those make fair
+ * puzzles ("find what you missed"). Solution is the engine's best move.
+ */
+export function puzzlesFromGame(game: GameData, review: GameReview, side: Color): Puzzle[] {
+  const h = game.headers
+  const opp = side === 'w' ? h.Black : h.White
+  const rating = Number(side === 'w' ? h.WhiteElo : h.BlackElo) || 1000
+  const gameId = h.Link || `${h.White}-${h.Black}-${h.Date}-${h.UTCTime ?? ''}`
+  const out: Puzzle[] = []
+  game.moves.forEach((mv, i) => {
+    if (mv.color !== side) return
+    const r = review.moves[i]
+    const pos = review.positions[i]
+    if (!['blunder', 'mistake', 'miss'].includes(r.cls) || !pos.bestUci || pos.secondWin === undefined) return
+    const pov = (w: number) => (side === 'w' ? w : 100 - w)
+    if (pov(pos.win) - pov(pos.secondWin) < 12) return // several good moves: not a fair puzzle
+    const motifs = detectMotifs(game, review, i)
+    const themes = new Set(['mine'])
+    for (const m of motifs) {
+      if (m.kind === 'missedFork') themes.add('fork')
+      if (m.kind === 'missedMaterial') themes.add('advantage')
+      if (m.kind === 'missedMate') themes.add('mate')
+      if (m.kind === 'missedCheck' || m.kind === 'lostMaterial' || m.kind === 'allowedMate') themes.add('defensiveMove')
+    }
+    out.push({
+      id: `${gameId}#${i}`,
+      fen: mv.before,
+      moves: [pos.bestUci],
+      rating,
+      themes: [...themes],
+      source: 'mine',
+      note: `From your game${opp ? ` vs ${opp}` : ''}, move ${mv.before.split(' ')[5]}. You played ${mv.san}.`,
+      gameUrl: h.Link,
+    })
+  })
+  return out
+}
+
 // ---- Whole-game lessons ------------------------------------------------------
 
-export type Lesson = { title: string; detail: string; count: number }
+export type Lesson = { title: string; detail: string; count: number; practice?: string }
+
+/** Which puzzle theme trains each recurring problem. */
+const PRACTICE: Partial<Record<MotifKind, string>> = {
+  lostMaterial: 'hangingPiece',
+  missedMaterial: 'hangingPiece',
+  missedFork: 'fork',
+  allowedMate: 'defensiveMove',
+  missedMate: 'mateIn2',
+  missedCheck: 'kingsideAttack',
+}
 
 const LESSONS: Partial<Record<MotifKind, (tier: Tier) => { title: string; detail: string }>> = {
   lostMaterial: (t) => ({
@@ -379,7 +431,7 @@ export function gameLessons(game: GameData, review: GameReview, side: Color, ban
   })
   const lessons: Lesson[] = [...counts.entries()]
     .filter(([k]) => LESSONS[k])
-    .map(([k, count]) => ({ ...LESSONS[k]!(tier), count }))
+    .map(([k, count]) => ({ ...LESSONS[k]!(tier), count, practice: PRACTICE[k] }))
   if (openingSlips && tier !== 'high') {
     lessons.push({
       title: 'Opening principles',
