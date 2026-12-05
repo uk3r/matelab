@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess, type Move } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
-import { Engine, type EngineLine } from './lib/engine'
+import { Engine, CORES, type EngineLine } from './lib/engine'
 import { START_FEN, fenAt, moveNumberLabel, parsePgn, uciLineToSan, type GameData } from './lib/game'
 import { CLASS_INFO, CLASS_ORDER, formatScore, reviewGame, winPercent, type GameReview } from './lib/review'
+import { BAND_INFO, bandFor, coachMove, gameLessons } from './lib/coach'
 import { EvalBar } from './components/EvalBar'
 import { EvalGraph } from './components/EvalGraph'
 import { MoveList } from './components/MoveList'
@@ -11,8 +12,11 @@ import { GameSources } from './components/GameSources'
 import './App.css'
 
 const EMPTY_GAME: GameData = { headers: {}, startFen: START_FEN, moves: [] }
-const LIVE_DEPTH = 20
-const REVIEW_DEPTH = 14
+const LIVE_DEPTH = 24
+
+const DEPTHS = { fast: 14, standard: 18, deep: 22 } as const
+type DepthKey = keyof typeof DEPTHS
+const DEPTH_KEY = 'outpost.reviewDepth'
 
 type Exploration = { basePly: number; moves: Move[]; idx: number }
 
@@ -29,7 +33,15 @@ export default function App() {
 
   const [review, setReview] = useState<GameReview | null>(null)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const reviewing = progress !== null
   const reviewSignal = useRef<{ cancelled: boolean } | null>(null)
+  const [depthKey, setDepthKey] = useState<DepthKey>(
+    () => (localStorage.getItem(DEPTH_KEY) as DepthKey | null) ?? 'standard',
+  )
+
+  // Coaching: whose moves get tips, and at what rating level.
+  const [coachSide, setCoachSide] = useState<'w' | 'b'>('w')
+  const [ratingOverride, setRatingOverride] = useState<number | null>(null)
 
   const fen = explore
     ? explore.idx === 0
@@ -53,26 +65,33 @@ export default function App() {
   useEffect(() => {
     const eng = engineRef.current
     setLines([])
-    if (!eng || !engineOn) {
+    // Paused while a review runs, so the review gets every CPU core.
+    if (!eng || !engineOn || reviewing) {
       eng?.stop()
       return
     }
     void eng.analyze(fen, { depth: LIVE_DEPTH, multiPv: 3 }, setLines)
-  }, [fen, engineOn])
+  }, [fen, engineOn, reviewing])
 
   // ---- Loading games and running review -----------------------------------
-  const startReview = useCallback(async (g: GameData) => {
+  const startReview = useCallback(async (g: GameData, depth: number) => {
     if (reviewSignal.current) reviewSignal.current.cancelled = true
     setReview(null)
     if (!g.moves.length) return
     const signal = { cancelled: false }
     reviewSignal.current = signal
     setProgress({ done: 0, total: g.moves.length + 1 })
-    const result = await reviewGame(g, REVIEW_DEPTH, (done, total) => !signal.cancelled && setProgress({ done, total }), signal)
+    const result = await reviewGame(g, depth, (done, total) => !signal.cancelled && setProgress({ done, total }), signal)
     if (signal.cancelled) return
     setProgress(null)
     setReview(result)
   }, [])
+
+  const changeDepth = (k: DepthKey) => {
+    setDepthKey(k)
+    localStorage.setItem(DEPTH_KEY, k)
+    if (game.moves.length) void startReview(game, DEPTHS[k])
+  }
 
   const loadPgn = useCallback(
     (pgn: string, perspective?: string) => {
@@ -83,14 +102,16 @@ export default function App() {
         setPly(0)
         setExplore(null)
         setLoadError(null)
-        const blackName = g.headers.Black?.toLowerCase()
-        setOrientation(perspective && blackName === perspective ? 'black' : 'white')
-        void startReview(g)
+        const iAmBlack = !!perspective && g.headers.Black?.toLowerCase() === perspective
+        setOrientation(iAmBlack ? 'black' : 'white')
+        setCoachSide(iAmBlack ? 'b' : 'w')
+        setRatingOverride(null)
+        void startReview(g, DEPTHS[depthKey])
       } catch {
         setLoadError("That doesn't look like a valid PGN game.")
       }
     },
-    [startReview],
+    [startReview, depthKey],
   )
 
   // ---- Navigation ---------------------------------------------------------
@@ -155,6 +176,18 @@ export default function App() {
 
   // ---- What to draw on the board -------------------------------------------
   const currentMoveReview = !explore && review && ply > 0 ? review.moves[ply - 1] : null
+
+  const headerRating = Number(game.headers[coachSide === 'w' ? 'WhiteElo' : 'BlackElo']) || null
+  const rating = ratingOverride ?? headerRating
+  const band = bandFor(rating ?? 1200)
+  const coaching = useMemo(() => {
+    if (!review || explore || ply === 0 || game.moves[ply - 1]?.color !== coachSide) return null
+    return coachMove(game, review, ply - 1, band)
+  }, [review, explore, ply, game, coachSide, band])
+  const lessons = useMemo(
+    () => (review ? gameLessons(game, review, coachSide, band) : []),
+    [review, game, coachSide, band],
+  )
 
   const arrows = useMemo(() => {
     const out: { startSquare: string; endSquare: string; color: string }[] = []
@@ -267,7 +300,11 @@ export default function App() {
           </div>
           {engineOn && (
             <div className="lines">
-              {lines.length === 0 && <p className="muted small">{new Chess(fen).isGameOver() ? 'Game over.' : 'Thinking…'}</p>}
+              {lines.length === 0 && (
+                <p className="muted small">
+                  {reviewing ? 'Paused while the game is reviewed.' : new Chess(fen).isGameOver() ? 'Game over.' : 'Thinking…'}
+                </p>
+              )}
               {lines.map((l) => (
                 <div className="line" key={l.multipv}>
                   <span className={`line-score ${winPercent(l) >= 50 ? 'pos' : 'neg'}`}>{formatScore(l)}</span>
@@ -302,6 +339,48 @@ export default function App() {
           )}
 
           <h2>Review</h2>
+          <div className="review-settings">
+            <div className="seg" role="group" aria-label="Review depth">
+              {(Object.keys(DEPTHS) as DepthKey[]).map((k) => (
+                <button
+                  key={k}
+                  className={depthKey === k ? 'on' : ''}
+                  onClick={() => changeDepth(k)}
+                  title={`Depth ${DEPTHS[k]}`}
+                >
+                  {k[0].toUpperCase() + k.slice(1)}
+                </button>
+              ))}
+            </div>
+            <span className="muted tiny">
+              depth {DEPTHS[depthKey]} · {CORES} engines in parallel
+            </span>
+          </div>
+          {game.moves.length > 0 && (
+            <div className="review-settings">
+              <label className="small">
+                Coach{' '}
+                <select value={coachSide} onChange={(e) => { setCoachSide(e.target.value as 'w' | 'b'); setRatingOverride(null) }}>
+                  <option value="w">{h.White ?? 'White'} (White)</option>
+                  <option value="b">{h.Black ?? 'Black'} (Black)</option>
+                </select>
+              </label>
+              <label className="small">
+                at{' '}
+                <input
+                  className="rating-input"
+                  type="number"
+                  min={100}
+                  max={3200}
+                  step={50}
+                  value={rating ?? ''}
+                  placeholder="rating"
+                  onChange={(e) => setRatingOverride(e.target.value ? Number(e.target.value) : null)}
+                />
+              </label>
+              <span className="band-chip" title={`Focus: ${BAND_INFO[band].focus}`}>{BAND_INFO[band].label}</span>
+            </div>
+          )}
           {progress && (
             <div className="progress">
               <div className="progress-bar" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
@@ -321,9 +400,18 @@ export default function App() {
                     <strong>
                       {moveNumberLabel(lastMove.before)} {lastMove.san}
                     </strong>{' '}
-                    is {currentMoveReview.cls === 'excellent' || currentMoveReview.cls === 'inaccuracy' ? 'an' : 'a'}{' '}
-                    {CLASS_INFO[currentMoveReview.cls].label.toLowerCase()} move
-                    {currentMoveReview.cls === 'miss' && ' (it missed a chance to punish the last move)'}.
+                    {
+                      {
+                        great: 'is a great move, the only good option',
+                        best: 'is the best move',
+                        excellent: 'is an excellent move',
+                        good: 'is a good move',
+                        inaccuracy: 'is an inaccuracy',
+                        mistake: 'is a mistake',
+                        miss: 'is a miss: it didn’t punish your opponent’s error',
+                        blunder: 'is a blunder',
+                      }[currentMoveReview.cls]
+                    }.
                     {currentMoveReview.bestSan && !['best', 'great'].includes(currentMoveReview.cls) && (
                       <>
                         {' '}Best was <strong>{currentMoveReview.bestSan}</strong>.
@@ -334,7 +422,37 @@ export default function App() {
                 </div>
               )}
 
+              {coaching && coaching.tips.length > 0 && (
+                <div className="tips">
+                  {coaching.tips.map((t, i) => (
+                    <div className="tip" key={i}>
+                      <strong>{t.headline}</strong>
+                      <p>{t.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <EvalGraph review={review} ply={explore ? explore.basePly : ply} onSelect={goTo} />
+
+              <div className="lessons">
+                <div className="lessons-head">
+                  <strong>Lessons for {h[coachSide === 'w' ? 'White' : 'Black'] ?? (coachSide === 'w' ? 'White' : 'Black')}</strong>
+                  <span className="muted tiny">
+                    {BAND_INFO[band].label} ({BAND_INFO[band].range}): focus on {BAND_INFO[band].focus}
+                  </span>
+                </div>
+                {lessons.length === 0 && <p className="muted small">No recurring problems found in this game. Nice!</p>}
+                {lessons.map((l) => (
+                  <div className="lesson" key={l.title}>
+                    <span className="lesson-count">{l.count}×</span>
+                    <div>
+                      <strong>{l.title}</strong>
+                      <p>{l.detail}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
 
               <table className="summary">
                 <thead>

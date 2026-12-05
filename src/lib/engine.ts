@@ -20,7 +20,13 @@ type Job = {
   cancelled: boolean
 }
 
+// Single-threaded build. Measured in this browser: the multi-threaded WASM build reached
+// a given depth *slower* (1 thread 7.5s, 4 threads 11.8s, 13 threads 16.8s at depth 22),
+// so parallelism comes from running one single-threaded engine per core instead.
 const ENGINE_URL = '/engine/stockfish-19-lite-single.js'
+
+/** CPU cores available, leaving one free for the page itself. */
+export const CORES = Math.max(1, (navigator.hardwareConcurrency || 2) - 1)
 
 export class Engine {
   private worker: Worker
@@ -132,7 +138,8 @@ export async function analyzeMany(
   onProgress: (done: number) => void,
   signal: { cancelled: boolean },
 ): Promise<(EngineLine[] | null)[]> {
-  const size = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))
+  // One single-threaded engine per core (13 positions: 5.7s this way vs 47.6s with 2×6 threads).
+  const size = Math.min(CORES, fens.length, 16)
   const engines = Array.from({ length: size }, () => new Engine())
   const results: (EngineLine[] | null)[] = new Array(fens.length).fill(null)
   let next = 0

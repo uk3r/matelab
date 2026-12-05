@@ -120,6 +120,25 @@
 .summary td:first-child { display: flex; align-items: center; }
 .acc-row td { font-size: 1.05rem; font-weight: 700; padding-bottom: 8px; }
 
+/* Review settings & coaching */
+.review-settings { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { background: transparent; color: var(--muted); border-radius: 0; padding: 4px 10px; font-size: 0.85rem; }
+.seg button:hover { background: var(--panel-2); color: var(--text); }
+.seg button.on { background: var(--accent-2); color: #fff; }
+select { font: inherit; font-size: 0.85rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; max-width: 160px; }
+.rating-input { width: 76px; padding: 3px 6px; font-size: 0.85rem; }
+.band-chip { background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 0.8rem; cursor: help; }
+
+.tips { display: flex; flex-direction: column; gap: 6px; }
+.tip { background: #2d3a2a; border: 1px solid #3e5236; border-radius: 6px; padding: 8px 10px; font-size: 0.88rem; }
+.tip p, .lesson p { margin: 4px 0 0; color: #c9ccc0; line-height: 1.4; }
+
+.lessons { display: flex; flex-direction: column; gap: 8px; background: var(--panel-2); border-radius: 8px; padding: 10px; }
+.lessons-head { display: flex; flex-direction: column; gap: 2px; }
+.lesson { display: flex; gap: 10px; font-size: 0.88rem; }
+.lesson-count { flex: none; min-width: 30px; height: 24px; border-radius: 6px; background: var(--bg); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; }
+
 /* Move list */
 .movelist { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; font-size: 0.9rem; }
 .move-row { display: grid; grid-template-columns: 36px 1fr 1fr; }
