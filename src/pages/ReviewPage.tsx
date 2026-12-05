@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess, type Move } from 'chess.js'
-import { Chessboard } from 'react-chessboard'
+import { ArrowDownUp, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Engine, CORES, type EngineLine } from '../lib/engine'
 import { START_FEN, fenAt, moveNumberLabel, parsePgn, uciLineToSan, type GameData } from '../lib/game'
-import { CLASS_INFO, CLASS_ORDER, formatScore, reviewGame, winPercent, type GameReview } from '../lib/review'
+import { CLASS_INFO, CLASS_ORDER, formatScore, reviewGame, winPercent, type Classification, type GameReview } from '../lib/review'
+import { Board } from '../components/Board'
 import { BAND_INFO, bandFor, coachMove, gameLessons, puzzlesFromGame } from '../lib/coach'
 import { saveMyPuzzles, themeLabel } from '../lib/puzzles'
 import { EvalBar } from '../components/EvalBar'
@@ -200,10 +201,10 @@ export default function ReviewPage({ active, onPractice }: Props) {
     const out: { startSquare: string; endSquare: string; color: string }[] = []
     if (currentMoveReview && currentMoveReview.bestUci && !['best', 'great'].includes(currentMoveReview.cls)) {
       const u = currentMoveReview.bestUci
-      out.push({ startSquare: u.slice(0, 2), endSquare: u.slice(2, 4), color: 'rgba(94, 168, 63, 0.85)' })
+      out.push({ startSquare: u.slice(0, 2), endSquare: u.slice(2, 4), color: 'rgba(96, 128, 62, 0.88)' })
     } else if (engineOn && lines[0]?.pv[0]) {
       const u = lines[0].pv[0]
-      out.push({ startSquare: u.slice(0, 2), endSquare: u.slice(2, 4), color: 'rgba(80, 140, 230, 0.8)' })
+      out.push({ startSquare: u.slice(0, 2), endSquare: u.slice(2, 4), color: 'rgba(62, 92, 128, 0.82)' })
     }
     return out
   }, [currentMoveReview, engineOn, lines])
@@ -213,9 +214,12 @@ export default function ReviewPage({ active, onPractice }: Props) {
     if (!lastMove) return s
     // Tint with a gradient overlay so it layers on top of the square's own color.
     const overlay = (c: string) => ({ backgroundImage: `linear-gradient(${c}, ${c})` })
-    const base = currentMoveReview ? CLASS_INFO[currentMoveReview.cls].color : '#ffd64f'
-    s[lastMove.from] = overlay(base + '66')
-    s[lastMove.to] = overlay(base + 'aa')
+    // Errors tint in their own color; everything else uses the board's brass highlight.
+    const err = currentMoveReview && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(currentMoveReview.cls)
+    const base = err ? CLASS_INFO[currentMoveReview!.cls].color : 'var(--sq-hi)'
+    const mix = (pct: number) => `color-mix(in srgb, ${base} ${pct}%, transparent)`
+    s[lastMove.from] = overlay(mix(45))
+    s[lastMove.to] = overlay(mix(75))
     return s
   }, [lastMove, currentMoveReview])
 
@@ -241,64 +245,149 @@ export default function ReviewPage({ active, onPractice }: Props) {
 
   const h = game.headers
   const topIsBlack = orientation === 'white'
-  const player = (color: 'White' | 'Black') =>
-    h[color] ? (
-      <div className="player">
-        <span className={`piece-dot ${color.toLowerCase()}`} />
-        <strong>{h[color]}</strong>
-        {h[`${color}Elo`] && <span className="muted">({h[`${color}Elo`]})</span>}
-        {review && (
-          <span className="player-acc">{(color === 'White' ? review.white : review.black).accuracy.toFixed(1)}%</span>
-        )}
-      </div>
-    ) : (
-      <div className="player muted">{color}</div>
-    )
+  const player = (color: 'White' | 'Black') => (
+    <div className="player">
+      <span className={`piece-dot ${color.toLowerCase()}`} aria-hidden="true" />
+      <span className="player-name">{h[color] ?? color}</span>
+      {h[`${color}Elo`] && <span className="mono muted small">{h[`${color}Elo`]}</span>}
+      {review && (
+        <span className="player-acc serif" title="Accuracy">
+          {(color === 'White' ? review.white : review.black).accuracy.toFixed(1)}
+        </span>
+      )}
+    </div>
+  )
+
+  const coachName = h[coachSide === 'w' ? 'White' : 'Black'] ?? (coachSide === 'w' ? 'White' : 'Black')
+  const cls = currentMoveReview?.cls
+  const showBetter = !!currentMoveReview?.bestSan && cls !== 'best' && cls !== 'great'
 
   return (
-    <>
+    <main className="layout">
+      <GameSources onLoadPgn={loadPgn} activeUrl={h.Link ?? null} />
 
-      <main className="layout">
-        <GameSources onLoadPgn={loadPgn} activeUrl={h.Link ?? null} />
+      <section className="center">
+        {player(topIsBlack ? 'Black' : 'White')}
+        <div className="board-wrap">
+          <EvalBar score={barScore} win={barWin} flipped={orientation === 'black'} />
+          <div className="board">
+            <Board
+              options={{
+                position: fen,
+                boardOrientation: orientation,
+                onPieceDrop,
+                arrows,
+                squareRenderer,
+                allowDrawingArrows: true,
+                clearArrowsOnPositionChange: true,
+              }}
+            />
+          </div>
+        </div>
+        {player(topIsBlack ? 'White' : 'Black')}
+        <div className="controls">
+          <button className="ghost" onClick={() => goTo(0)} aria-label="Start" title="Start (Home)"><ChevronFirst size={18} strokeWidth={1.6} /></button>
+          <button className="ghost" onClick={() => step(-1)} aria-label="Previous move" title="Back (←)"><ChevronLeft size={18} strokeWidth={1.6} /></button>
+          <button className="ghost" onClick={() => step(1)} aria-label="Next move" title="Forward (→)"><ChevronRight size={18} strokeWidth={1.6} /></button>
+          <button className="ghost" onClick={() => goTo(game.moves.length)} aria-label="End" title="End (End)"><ChevronLast size={18} strokeWidth={1.6} /></button>
+          <span className="controls-sep" aria-hidden="true" />
+          <button className="ghost" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} aria-label="Flip board" title="Flip board (F)"><ArrowDownUp size={16} strokeWidth={1.6} /></button>
+        </div>
+        {loadError && <p className="error small">{loadError}</p>}
+      </section>
 
-        <section className="center">
-          {player(topIsBlack ? 'Black' : 'White')}
-          <div className="board-wrap">
-            <EvalBar score={barScore} win={barWin} flipped={orientation === 'black'} />
-            <div className="board">
-              <Chessboard
-                options={{
-                  position: fen,
-                  boardOrientation: orientation,
-                  onPieceDrop,
-                  arrows,
-                  squareRenderer,
-                  allowDrawingArrows: true,
-                  clearArrowsOnPositionChange: true,
-                  animationDurationInMs: 150,
-                  darkSquareStyle: { backgroundColor: '#7a8c6a' },
-                  lightSquareStyle: { backgroundColor: '#e9e6d4' },
-                }}
-              />
+      <aside className="report">
+        {/* ---- Current move, written like a coach's note ---- */}
+        {progress && (
+          <div className="progress" role="status">
+            <div className="progress-bar" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+            <span className="label">Reviewing · {progress.done} of {progress.total} positions</span>
+          </div>
+        )}
+
+        {!review && !progress && (
+          <div className="note">
+            <div className="label brass">Game report</div>
+            <p className="headline">{game.moves.length ? 'Preparing the review.' : 'Choose a game to review.'}</p>
+            <p className="muted small">
+              {game.moves.length
+                ? 'Every move is checked by Stockfish, then explained at your level.'
+                : 'Load your recent Chess.com games on the left, or upload a PGN. Every move is checked by Stockfish, then explained at your level.'}
+            </p>
+          </div>
+        )}
+
+        {review && currentMoveReview && lastMove && cls && (
+          <div className="note">
+            <div className="label brass">
+              Move {lastMove.before.split(' ')[5]} · <span style={{ color: CLASS_INFO[cls].color }}>{CLASS_INFO[cls].label}</span>
             </div>
+            <p className="headline">{headlineFor(cls, lastMove.san)}</p>
+            <p className="body">
+              {coaching?.tips[0]?.headline && <>{coaching.tips[0].headline} </>}
+              {showBetter && !coaching?.tips[0]?.headline.includes(currentMoveReview.bestSan!) && (
+                <>Best was <strong>{currentMoveReview.bestSan}</strong>. </>
+              )}
+              <span className="mono muted small">
+                {formatScore(review.positions[ply].score, review.positions[ply].win)}
+              </span>
+            </p>
+            {coaching?.tips[0]?.detail && <p className="margin-note">{coaching.tips[0].detail}</p>}
+            {coaching?.tips[1] && (
+              <p className="body muted small">
+                {coaching.tips[1].headline}
+              </p>
+            )}
           </div>
-          {player(topIsBlack ? 'White' : 'Black')}
-          <div className="controls">
-            <button onClick={() => goTo(0)} title="Start (Home)">⏮</button>
-            <button onClick={() => step(-1)} title="Back (←)">◀</button>
-            <button onClick={() => step(1)} title="Forward (→)">▶</button>
-            <button onClick={() => goTo(game.moves.length)} title="End (End)">⏭</button>
-            <button onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title="Flip board (F)">⇅</button>
+        )}
+
+        {review && !currentMoveReview && !explore && (
+          <div className="note">
+            <div className="label brass">Game report · {h.Result ?? ''}</div>
+            <p className="headline">
+              {h.White ?? 'White'} <span className="muted">vs</span> {h.Black ?? 'Black'}
+            </p>
+            <p className="muted small">Step through the moves, or click a move on the scoresheet. Errors are marked in the margin.</p>
           </div>
-          {loadError && <p className="error small">{loadError}</p>}
+        )}
+
+        {explore && (
+          <div className="note variation">
+            <div className="label brass">Your line</div>
+            <div className="variation-moves mono">
+              {explore.moves.map((m, i) => (
+                <button key={i} className={`ghost ${explore.idx === i + 1 ? 'on' : ''}`} onClick={() => setExplore({ ...explore, idx: i + 1 })}>
+                  {m.san}
+                </button>
+              ))}
+            </div>
+            {game.moves.length > 0 && (
+              <button className="link small" onClick={() => goTo(explore.basePly)}>Back to the game</button>
+            )}
+          </div>
+        )}
+
+        {/* ---- Scoresheet ---- */}
+        <section className="report-section">
+          <div className="section-head">
+            <span className="label">Scoresheet</span>
+          </div>
+          <MoveList moves={game.moves} ply={ply} review={review} onSelect={goTo} dimmed={!!explore} />
         </section>
 
-        <aside className="panel analysis">
-          <div className="panel-head">
-            <h2>Engine</h2>
-            <label className="toggle">
+        {review && (
+          <section className="report-section">
+            <EvalGraph review={review} ply={explore ? explore.basePly : ply} onSelect={goTo} />
+          </section>
+        )}
+
+        {/* ---- Engine ---- */}
+        <section className="report-section">
+          <div className="section-head">
+            <span className="label">Engine · Stockfish 19</span>
+            <label className="switch small">
               <input type="checkbox" checked={engineOn} onChange={(e) => setEngineOn(e.target.checked)} />
-              Stockfish 19
+              {engineOn ? 'On' : 'Off'}
             </label>
           </div>
           {engineOn && (
@@ -310,191 +399,117 @@ export default function ReviewPage({ active, onPractice }: Props) {
               )}
               {lines.map((l) => (
                 <div className="line" key={l.multipv}>
-                  <span className={`line-score ${winPercent(l) >= 50 ? 'pos' : 'neg'}`}>{formatScore(l)}</span>
-                  <span className="line-pv">
+                  <span className="line-score mono">{formatScore(l)}</span>
+                  <span className="line-pv mono">
                     <span className="muted">{moveNumberLabel(fen)} </span>
                     {uciLineToSan(fen, l.pv, 10).join(' ')}
                   </span>
                 </div>
               ))}
-              {lines[0] && <p className="muted tiny">depth {lines[0].depth}</p>}
+              {lines[0] && <p className="label">Depth {lines[0].depth}</p>}
             </div>
           )}
+        </section>
 
-          {explore && (
-            <div className="variation">
-              <span className="muted small">Your variation: </span>
-              {explore.moves.map((m, i) => (
-                <button
-                  key={i}
-                  className={`move-cell inline ${explore.idx === i + 1 ? 'active' : ''}`}
-                  onClick={() => setExplore({ ...explore, idx: i + 1 })}
-                >
-                  {m.san}
-                </button>
-              ))}
-              {game.moves.length > 0 && (
-                <button className="secondary small-btn" onClick={() => goTo(explore.basePly)}>
-                  Back to game
-                </button>
-              )}
+        {/* ---- Lessons and tally ---- */}
+        {review && (
+          <section className="report-section">
+            <div className="section-head">
+              <span className="label">Lessons for {coachName}</span>
+              <span className="label" title={`Focus: ${BAND_INFO[band].focus}`}>{BAND_INFO[band].label}</span>
             </div>
-          )}
+            {lessons.length === 0 && <p className="muted small">No recurring problems in this game.</p>}
+            {lessons.map((l) => (
+              <div className="lesson" key={l.title}>
+                <span className="lesson-count serif">{l.count}</span>
+                <div>
+                  <div className="lesson-title">{l.title}</div>
+                  <p className="muted small">{l.detail}</p>
+                  {l.practice && (
+                    <button className="link small" onClick={() => onPractice(l.practice!)}>
+                      Practice {themeLabel(l.practice).toLowerCase()} →
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
 
-          <h2>Review</h2>
-          <div className="review-settings">
-            <div className="seg" role="group" aria-label="Review depth">
+            <table className="tally mono">
+              <thead>
+                <tr>
+                  <th />
+                  <th>{h.White ?? 'White'}</th>
+                  <th>{h.Black ?? 'Black'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CLASS_ORDER.map((c) => (
+                  <tr key={c}>
+                    <td>
+                      <span className="tally-mark" style={{ color: CLASS_INFO[c].color }}>{CLASS_INFO[c].symbol}</span>
+                      {CLASS_INFO[c].label}
+                    </td>
+                    <td>{review.white.counts[c] || '–'}</td>
+                    <td>{review.black.counts[c] || '–'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
+        {/* ---- Settings ---- */}
+        <section className="report-section settings">
+          <div className="section-head">
+            <span className="label">Review settings</span>
+          </div>
+          <div className="setting-row">
+            <span className="small muted">Depth</span>
+            <div className="text-tabs" role="group" aria-label="Review depth">
               {(Object.keys(DEPTHS) as DepthKey[]).map((k) => (
-                <button
-                  key={k}
-                  className={depthKey === k ? 'on' : ''}
-                  onClick={() => changeDepth(k)}
-                  title={`Depth ${DEPTHS[k]}`}
-                >
+                <button key={k} className={depthKey === k ? 'on' : ''} onClick={() => changeDepth(k)} title={`Depth ${DEPTHS[k]}`}>
                   {k[0].toUpperCase() + k.slice(1)}
                 </button>
               ))}
             </div>
-            <span className="muted tiny">
-              depth {DEPTHS[depthKey]} · {CORES} engines in parallel
-            </span>
           </div>
           {game.moves.length > 0 && (
-            <div className="review-settings">
-              <label className="small">
-                Coach{' '}
-                <select value={coachSide} onChange={(e) => { setCoachSide(e.target.value as 'w' | 'b'); setRatingOverride(null) }}>
-                  <option value="w">{h.White ?? 'White'} (White)</option>
-                  <option value="b">{h.Black ?? 'Black'} (Black)</option>
-                </select>
-              </label>
-              <label className="small">
-                at{' '}
-                <input
-                  className="rating-input"
-                  type="number"
-                  min={100}
-                  max={3200}
-                  step={50}
-                  value={rating ?? ''}
-                  placeholder="rating"
-                  onChange={(e) => setRatingOverride(e.target.value ? Number(e.target.value) : null)}
-                />
-              </label>
-              <span className="band-chip" title={`Focus: ${BAND_INFO[band].focus}`}>{BAND_INFO[band].label}</span>
+            <div className="setting-row">
+              <span className="small muted">Coach</span>
+              <select value={coachSide} onChange={(e) => { setCoachSide(e.target.value as 'w' | 'b'); setRatingOverride(null) }}>
+                <option value="w">{h.White ?? 'White'}</option>
+                <option value="b">{h.Black ?? 'Black'}</option>
+              </select>
+              <span className="small muted">at</span>
+              <input
+                className="rating-input"
+                type="number"
+                min={100}
+                max={3200}
+                step={50}
+                value={rating ?? ''}
+                placeholder="Rating"
+                aria-label="Rating used for coaching"
+                onChange={(e) => setRatingOverride(e.target.value ? Number(e.target.value) : null)}
+              />
             </div>
           )}
-          {progress && (
-            <div className="progress">
-              <div className="progress-bar" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
-              <span className="small">Reviewing… {progress.done}/{progress.total} positions</span>
-            </div>
-          )}
-          {!review && !progress && <p className="muted small">Load a game and it will be reviewed automatically.</p>}
-
-          {review && (
-            <>
-              {currentMoveReview && lastMove && (
-                <div className="coach" style={{ borderColor: CLASS_INFO[currentMoveReview.cls].color }}>
-                  <span className="coach-badge" style={{ background: CLASS_INFO[currentMoveReview.cls].color }}>
-                    {CLASS_INFO[currentMoveReview.cls].symbol}
-                  </span>
-                  <div>
-                    <strong>
-                      {moveNumberLabel(lastMove.before)} {lastMove.san}
-                    </strong>{' '}
-                    {
-                      {
-                        great: 'is a great move, the only good option',
-                        best: 'is the best move',
-                        excellent: 'is an excellent move',
-                        good: 'is a good move',
-                        inaccuracy: 'is an inaccuracy',
-                        mistake: 'is a mistake',
-                        miss: 'is a miss: it didn’t punish your opponent’s error',
-                        blunder: 'is a blunder',
-                      }[currentMoveReview.cls]
-                    }.
-                    {currentMoveReview.bestSan && !['best', 'great'].includes(currentMoveReview.cls) && (
-                      <>
-                        {' '}Best was <strong>{currentMoveReview.bestSan}</strong>.
-                      </>
-                    )}
-                    <div className="muted small">Eval after move: {formatScore(review.positions[ply].score, review.positions[ply].win)}</div>
-                  </div>
-                </div>
-              )}
-
-              {coaching && coaching.tips.length > 0 && (
-                <div className="tips">
-                  {coaching.tips.map((t, i) => (
-                    <div className="tip" key={i}>
-                      <strong>{t.headline}</strong>
-                      <p>{t.detail}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <EvalGraph review={review} ply={explore ? explore.basePly : ply} onSelect={goTo} />
-
-              <div className="lessons">
-                <div className="lessons-head">
-                  <strong>Lessons for {h[coachSide === 'w' ? 'White' : 'Black'] ?? (coachSide === 'w' ? 'White' : 'Black')}</strong>
-                  <span className="muted tiny">
-                    {BAND_INFO[band].label} ({BAND_INFO[band].range}): focus on {BAND_INFO[band].focus}
-                  </span>
-                </div>
-                {lessons.length === 0 && <p className="muted small">No recurring problems found in this game. Nice!</p>}
-                {lessons.map((l) => (
-                  <div className="lesson" key={l.title}>
-                    <span className="lesson-count">{l.count}×</span>
-                    <div>
-                      <strong>{l.title}</strong>
-                      <p>{l.detail}</p>
-                      {l.practice && (
-                        <button className="secondary small-btn practice-btn" onClick={() => onPractice(l.practice!)}>
-                          Practice: {themeLabel(l.practice)} puzzles
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <table className="summary">
-                <thead>
-                  <tr>
-                    <th />
-                    <th>{h.White ?? 'White'}</th>
-                    <th>{h.Black ?? 'Black'}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="acc-row">
-                    <td>Accuracy</td>
-                    <td>{review.white.accuracy.toFixed(1)}</td>
-                    <td>{review.black.accuracy.toFixed(1)}</td>
-                  </tr>
-                  {CLASS_ORDER.map((c) => (
-                    <tr key={c}>
-                      <td>
-                        <span className="cls-dot" style={{ background: CLASS_INFO[c].color }}>{CLASS_INFO[c].symbol}</span>
-                        {CLASS_INFO[c].label}
-                      </td>
-                      <td>{review.white.counts[c]}</td>
-                      <td>{review.black.counts[c]}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          )}
-
-          <h2>Moves</h2>
-          <MoveList moves={game.moves} ply={ply} review={review} onSelect={goTo} dimmed={!!explore} />
-        </aside>
-      </main>
-    </>
+          <p className="label">{CORES} engines in parallel · depth {DEPTHS[depthKey]}</p>
+        </section>
+      </aside>
+    </main>
   )
+}
+
+function headlineFor(cls: Classification, san: string): string {
+  switch (cls) {
+    case 'great': return `${san}, the only move that holds.`
+    case 'best': return `${san} is the engine’s first choice.`
+    case 'excellent': return `${san} is a strong move.`
+    case 'good': return `${san} keeps things steady.`
+    case 'inaccuracy': return `${san} is slightly imprecise.`
+    case 'mistake': return `${san} gives ground.`
+    case 'miss': return `${san} lets them off the hook.`
+    case 'blunder': return `${san} is a serious error.`
+  }
 }

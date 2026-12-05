@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess, type Move } from 'chess.js'
-import { Chessboard } from 'react-chessboard'
+import { Board } from '../components/Board'
 import {
   THEMES, loadMyPuzzles, loadMySolved, loadStats, markMySolved, pickPuzzle, recordAttempt, themeLabel,
   type Puzzle, type PuzzleStats,
@@ -210,10 +210,10 @@ export default function PuzzlesPage({ active, theme, onThemeChange }: Props) {
   const squareStyles = useMemo(() => {
     const s: Record<string, React.CSSProperties> = {}
     if (lastMove) {
-      s[lastMove.from] = { backgroundImage: 'linear-gradient(rgba(255,214,79,.35), rgba(255,214,79,.35))' }
-      s[lastMove.to] = { backgroundImage: 'linear-gradient(rgba(255,214,79,.55), rgba(255,214,79,.55))' }
+      s[lastMove.from] = { backgroundImage: 'linear-gradient(color-mix(in srgb, var(--sq-hi) 45%, transparent), color-mix(in srgb, var(--sq-hi) 45%, transparent))' }
+      s[lastMove.to] = { backgroundImage: 'linear-gradient(color-mix(in srgb, var(--sq-hi) 75%, transparent), color-mix(in srgb, var(--sq-hi) 75%, transparent))' }
     }
-    if (hint) s[hint] = { boxShadow: 'inset 0 0 0 4px #5b8bd9', backgroundImage: 'linear-gradient(rgba(91,139,217,.35), rgba(91,139,217,.35))' }
+    if (hint) s[hint] = { boxShadow: 'inset 0 0 0 3px var(--brass)' }
     return s
   }, [lastMove, hint])
 
@@ -225,70 +225,80 @@ export default function PuzzlesPage({ active, theme, onThemeChange }: Props) {
   const mineOpen = mine.filter((p) => !mySolved.has(p.id)).length
   const sideName = solver === 'w' ? 'White' : 'Black'
 
+  const headline: Record<Status, string> = {
+    loading: 'Setting up the position…',
+    empty: mode === 'mine' ? 'No puzzles from your games yet.' : 'No puzzles for this theme.',
+    opponent: progressMsg ?? 'Your opponent moves.',
+    yourTurn: 'Find the best move.',
+    wrong: 'Not quite. Try again.',
+    solved: 'Solved.',
+    failed: 'Here’s the solution.',
+  }
+
   return (
     <main className="layout">
-      <aside className="panel sources">
-        <h2>Mode</h2>
-        <div className="seg wide">
-          <button className={mode === 'rated' ? 'on' : ''} onClick={() => { setMode('rated'); void next('rated') }}>
-            Rated
-          </button>
+      <aside className="sidebar">
+        <div className="section-head">
+          <span className="label">Puzzles</span>
+        </div>
+        <div className="text-tabs" role="group" aria-label="Puzzle mode">
+          <button className={mode === 'rated' ? 'on' : ''} onClick={() => { setMode('rated'); void next('rated') }}>Rated</button>
           <button className={mode === 'mine' ? 'on' : ''} onClick={() => { setMode('mine'); void next('mine') }}>
-            Your mistakes ({mineOpen})
+            Your mistakes <span className="mono muted">{mineOpen}</span>
           </button>
         </div>
 
         {mode === 'rated' && (
           <>
-            <div className="stat-big">
-              <span className="muted small">Puzzle rating</span>
-              <span className="stat-num">{stats.rating}</span>
-              <span className="muted tiny">
-                {stats.played} played{solvedRate !== null && ` · ${solvedRate}% solved`} · streak {stats.streak} (best {stats.best})
+            <div className="rating-block">
+              <span className="label">Puzzle rating</span>
+              <span className="rating-num">{stats.rating}</span>
+              <span className="mono muted tiny">
+                {stats.played} played{solvedRate !== null && ` · ${solvedRate}% solved`} · streak {stats.streak} · best {stats.best}
               </span>
+              {recent.length > 0 && (
+                <div className="ticks" title="Last 20 puzzles, newest first">
+                  {recent.map((h, i) => (
+                    <span key={i} className={`tick ${h.solved ? 'ok' : 'bad'}`} title={`${h.rating}: ${h.solved ? 'solved' : 'missed'}`} />
+                  ))}
+                </div>
+              )}
             </div>
-            {recent.length > 0 && (
-              <div className="history-dots" title="Last 20 puzzles, newest first">
-                {recent.map((h, i) => (
-                  <span key={i} className={`hdot ${h.solved ? 'ok' : 'bad'}`} title={`${h.rating}: ${h.solved ? 'solved' : 'missed'}`} />
-                ))}
-              </div>
-            )}
-            <h2>Theme</h2>
-            <div className="theme-list">
+            <div className="section-head">
+              <span className="label">Themes</span>
+            </div>
+            <ul className="theme-index">
               {THEMES.map((t) => (
-                <button
-                  key={t.key}
-                  className={`theme-btn ${theme === t.key ? 'on' : ''}`}
-                  onClick={() => { onThemeChange(t.key); lastTheme.current = t.key; void next('rated', t.key) }}
-                >
-                  {t.label}
-                </button>
+                <li key={t.key}>
+                  <button
+                    className={theme === t.key ? 'on' : ''}
+                    onClick={() => { onThemeChange(t.key); lastTheme.current = t.key; void next('rated', t.key) }}
+                  >
+                    {t.label}
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           </>
         )}
         {mode === 'mine' && (
           <p className="muted small">
-            Positions from your reviewed games where you went wrong and one move was clearly best. Review more of your games to add more.
+            Positions from your reviewed games where you went wrong and one move was clearly best. Review more games to add more.
             These don’t change your puzzle rating.
           </p>
         )}
       </aside>
 
       <section className="center">
-        <div className={`puzzle-banner ${status}`}>
-          {status === 'loading' && 'Loading puzzle…'}
-          {status === 'empty' && (mode === 'mine' ? 'No puzzles from your games yet.' : 'No puzzles found for this theme.')}
-          {status === 'opponent' && (progressMsg ?? 'Opponent is moving…')}
-          {status === 'yourTurn' && `Your turn: find the best move for ${sideName}.`}
-          {status === 'wrong' && 'Not quite. Try again.'}
-          {status === 'solved' && 'Solved!'}
-          {status === 'failed' && 'Here’s the solution.'}
+        <div className={`puzzle-head ${status}`}>
+          <span className="label brass">
+            {puzzle ? `${puzzle.source === 'mine' ? 'From your game' : `Puzzle ${puzzle.id}`} · ${sideName} to move` : 'Puzzle'}
+          </span>
+          <p className="headline" aria-live="polite">{headline[status]}</p>
         </div>
         <div className="board-wrap puzzle-board">
           <div className="board">
-            <Chessboard
+            <Board
               options={{
                 position: fen,
                 boardOrientation: solver === 'w' ? 'white' : 'black',
@@ -296,53 +306,64 @@ export default function PuzzlesPage({ active, theme, onThemeChange }: Props) {
                 squareStyles,
                 allowDrawingArrows: true,
                 animationDurationInMs: 200,
-                darkSquareStyle: { backgroundColor: '#7a8c6a' },
-                lightSquareStyle: { backgroundColor: '#e9e6d4' },
               }}
             />
           </div>
         </div>
       </section>
 
-      <aside className="panel analysis">
-        <h2>Puzzle</h2>
+      <aside className="report">
         {status === 'empty' && mode === 'mine' && (
-          <p className="small">Go to <strong>Review</strong>, load your Chess.com games and review a few. Your clear-cut mistakes show up here.</p>
+          <div className="note">
+            <p className="body">Open <strong>Review</strong>, load your Chess.com games and review a few. Your clear-cut mistakes appear here as puzzles.</p>
+          </div>
         )}
         {puzzle && (
           <>
-            {puzzle.note && <p className="small">{puzzle.note}</p>}
-            <div className="row">
-              <button className="secondary" onClick={showHint} disabled={done || status === 'opponent' || !!hint}>Hint</button>
-              <button className="secondary" onClick={showSolution} disabled={done}>Show solution</button>
-              <button onClick={() => void next()} className={done ? '' : 'secondary'}>{done ? 'Next puzzle' : 'Skip'}</button>
+            {puzzle.note && (
+              <div className="note">
+                <div className="label brass">Where it happened</div>
+                <p className="margin-note">{puzzle.note}</p>
+              </div>
+            )}
+            <div className="actions">
+              <button onClick={showHint} disabled={done || status === 'opponent' || !!hint}>Hint</button>
+              <button onClick={showSolution} disabled={done}>Show solution</button>
+              <button className={done ? 'primary' : ''} onClick={() => void next()}>{done ? 'Next puzzle' : 'Skip'}</button>
             </div>
             {hintUsed && !done && puzzle.source === 'lichess' && (
-              <p className="muted tiny">Using a hint counts as a miss for your rating.</p>
+              <p className="label">A hint counts as a miss for your rating</p>
             )}
             {done && (
-              <div className="puzzle-result">
-                {delta !== null && (
-                  <p className={delta >= 0 ? 'gain' : 'loss'}>
-                    Rating {stats.rating} ({delta >= 0 ? '+' : ''}{delta})
-                  </p>
-                )}
-                <p className="small">
-                  {puzzle.source === 'lichess' ? <>Puzzle rating <strong>{puzzle.rating}</strong></> : <>Your rating in that game: <strong>{puzzle.rating}</strong></>}
-                </p>
-                <div className="chips">
-                  {puzzle.themes.filter((t) => t !== 'mine').map((t) => <span className="chip" key={t}>{themeLabel(t)}</span>)}
+              <section className="report-section">
+                <div className="section-head">
+                  <span className="label">Result</span>
                 </div>
-                {puzzle.source === 'lichess' ? (
-                  <a className="small" href={`https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer">View on Lichess ↗</a>
-                ) : puzzle.gameUrl ? (
-                  <a className="small" href={puzzle.gameUrl} target="_blank" rel="noreferrer">Open the game on Chess.com ↗</a>
-                ) : null}
-              </div>
+                {delta !== null && (
+                  <span className={`result-delta ${delta >= 0 ? 'gain' : 'loss'}`}>
+                    {delta >= 0 ? '+' : '−'}{Math.abs(delta)}
+                  </span>
+                )}
+                <dl className="facts">
+                  {delta !== null && (<><dt>Your rating</dt><dd className="mono">{stats.rating}</dd></>)}
+                  <dt>{puzzle.source === 'lichess' ? 'Puzzle rating' : 'Your rating then'}</dt>
+                  <dd className="mono">{puzzle.rating}</dd>
+                  {puzzle.themes.filter((t) => t !== 'mine').length > 0 && (
+                    <><dt>Themes</dt><dd>{puzzle.themes.filter((t) => t !== 'mine').map(themeLabel).join(', ')}</dd></>
+                  )}
+                </dl>
+                <p className="small" style={{ marginTop: 12 }}>
+                  {puzzle.source === 'lichess' ? (
+                    <a href={`https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer">View on Lichess ↗</a>
+                  ) : puzzle.gameUrl ? (
+                    <a href={puzzle.gameUrl} target="_blank" rel="noreferrer">Open the game on Chess.com ↗</a>
+                  ) : null}
+                </p>
+              </section>
             )}
           </>
         )}
-        <p className="muted tiny puzzle-credit">Rated puzzles come from the Lichess puzzle database (public domain).</p>
+        <p className="label credit">Rated puzzles from the Lichess puzzle database · public domain</p>
       </aside>
     </main>
   )

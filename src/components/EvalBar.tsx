@@ -4,7 +4,7 @@ import type { Score } from '../lib/engine'
 type Props = { score: Score | null; win: number; flipped: boolean }
 
 export function EvalBar({ score, win, flipped }: Props) {
-  const whiteShare = Math.max(2, Math.min(98, win))
+  const whiteShare = Math.max(3, Math.min(97, win))
   const label = score ? formatScore(score, win).replace('+', '') : ''
   const whiteAhead = win >= 50
   return (

@@ -1,47 +1,122 @@
-:root {
-  --bg: #1d1f1c;
-  --panel: #262924;
-  --panel-2: #2f332c;
-  --border: #3a3f36;
-  --text: #e6e6df;
-  --muted: #9a9d92;
-  --accent: #7fae5a;
-  --accent-2: #5f8f3e;
-  --danger: #e06c5f;
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  color: var(--text);
-  background: var(--bg);
+/* MateLab design tokens. Dark = espresso and brass; light = linen and ink. */
+:root,
+[data-theme='dark'] {
+  --bg: #17110d;
+  --bg-raised: #1f1813;
+  --bg-sunk: #110c09;
+  --tx: #efe4d2;
+  --mu: #a8957d;
+  --faint: #6f604f;
+  --rule: #33261d;
+  --rule-strong: #4c3a2b;
+  --brass: #c8a04a;
+  --on-brass: #17110d;
+  --red: #e0614f;
+  --amber: #d6a04a;
+  --row-hi: #241910;
+  --sq-light: #d9bf94;
+  --sq-dark: #8b5e3c;
+  --sq-hi: #c9a74f;
+  --eval-white: #efe4d2;
+  --eval-black: #0d0907;
   color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg: #f3ebde;
+  --bg-raised: #f9f4ea;
+  --bg-sunk: #eadfcd;
+  --tx: #2a1c12;
+  --mu: #85705c;
+  --faint: #b4a18b;
+  --rule: #e0d2bd;
+  --rule-strong: #cbb698;
+  --brass: #94701f;
+  --on-brass: #fbf6ec;
+  --red: #b03a2b;
+  --amber: #a5701c;
+  --row-hi: #ece0cb;
+  --sq-light: #ecd6ae;
+  --sq-dark: #a8784f;
+  --sq-hi: #d9b75a;
+  --eval-white: #fbf6ec;
+  --eval-black: #2a1c12;
+  color-scheme: light;
+}
+
+:root {
+  --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Archivo', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  font-family: var(--sans);
   font-size: 15px;
+  line-height: 1.5;
+  color: var(--tx);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; }
+body { margin: 0; min-height: 100vh; background: var(--bg); transition: background 0.2s ease, color 0.2s ease; }
+::selection { background: var(--brass); color: var(--on-brass); }
+* { scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
 
+/* Type helpers */
+.serif { font-family: var(--serif); }
+.mono { font-family: var(--mono); }
+.label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+.label.brass { color: var(--brass); }
+.muted { color: var(--mu); }
+.small { font-size: 0.86rem; }
+.tiny { font-size: 0.76rem; margin: 0; }
+.error { color: var(--red); margin: 0; }
+.margin-note { font-family: var(--serif); font-style: italic; font-size: 1.08rem; line-height: 1.35; color: var(--tx); }
+
+/* Controls */
 button, .button {
   font: inherit;
-  border: 1px solid transparent;
-  background: var(--accent-2);
-  color: #fff;
-  padding: 6px 12px;
-  border-radius: 6px;
-  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  padding: 6px 14px;
+  border-radius: 2px;
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--tx);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-button:hover, .button:hover { background: var(--accent); }
-button:disabled { opacity: 0.6; cursor: default; }
-button.secondary, .button.secondary { background: var(--panel-2); border-color: var(--border); color: var(--text); }
-button.secondary:hover, .button.secondary:hover { background: #383d34; }
+button:hover, .button:hover { border-color: var(--brass); }
+button:disabled { opacity: 0.45; cursor: default; border-color: var(--rule-strong); }
+button.primary, .button.primary { background: var(--brass); border-color: var(--brass); color: var(--on-brass); }
+button.primary:hover, .button.primary:hover { filter: brightness(1.08); }
+button.ghost { border-color: transparent; padding: 4px 8px; }
+button.ghost:hover { border-color: transparent; color: var(--brass); }
+button.link, a {
+  border: none; padding: 0; background: none; color: var(--brass);
+  font-weight: 500; text-decoration: none; border-radius: 0;
+}
+button.link:hover, a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-input, textarea {
+input, textarea, select {
   font: inherit;
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 8px;
+  font-size: 0.9rem;
+  background: var(--bg-sunk);
+  color: var(--tx);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 7px 10px;
   width: 100%;
 }
-input[type='checkbox'] { width: auto; }
+input:focus, textarea:focus, select:focus, button:focus-visible { outline: 1px solid var(--brass); outline-offset: 1px; }
+input[type='checkbox'] { width: auto; accent-color: var(--brass); }
+select { width: auto; padding: 4px 8px; }

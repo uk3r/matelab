@@ -13,14 +13,15 @@ export type Classification =
   | 'blunder'
 
 export const CLASS_INFO: Record<Classification, { label: string; color: string; symbol: string }> = {
-  great: { label: 'Great', color: '#5b8bd9', symbol: '!' },
-  best: { label: 'Best', color: '#5ea83f', symbol: '★' },
-  excellent: { label: 'Excellent', color: '#7cb342', symbol: '✓' },
-  good: { label: 'Good', color: '#8fa58a', symbol: '✓' },
-  inaccuracy: { label: 'Inaccuracy', color: '#e3b341', symbol: '?!' },
-  mistake: { label: 'Mistake', color: '#e58a2e', symbol: '?' },
-  miss: { label: 'Miss', color: '#d9675b', symbol: '✗' },
-  blunder: { label: 'Blunder', color: '#d93d3d', symbol: '??' },
+  // Muted, ink-like colors that read on both the espresso and linen themes.
+  great: { label: 'Great', color: '#5f86b8', symbol: '!' },
+  best: { label: 'Best', color: '#7d9a55', symbol: '★' },
+  excellent: { label: 'Excellent', color: '#8c9e62', symbol: '!?' },
+  good: { label: 'Good', color: '#9a8f78', symbol: '·' },
+  inaccuracy: { label: 'Inaccuracy', color: '#c39a3f', symbol: '?!' },
+  mistake: { label: 'Mistake', color: '#cc7638', symbol: '?' },
+  miss: { label: 'Miss', color: '#c25d48', symbol: '×' },
+  blunder: { label: 'Blunder', color: '#c8402c', symbol: '??' },
 }
 
 export const CLASS_ORDER: Classification[] = [
