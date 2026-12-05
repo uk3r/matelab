@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownUp, ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowDownUp, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Board } from '../components/Board'
 import { MoveList } from '../components/MoveList'
+import { VariationTree } from '../components/VariationTree'
+import { OpeningLearn } from '../components/OpeningLearn'
+import { loadProgress } from '../lib/learn'
 import { formatTimeControl, timeClassLabel, useGames } from '../lib/games'
 import { START_FEN } from '../lib/game'
 import {
   familyOf, gameOpenings, linesFor, loadOpenings, nodeAt, numbered, openingHref, playSans, positionKey, scorePct, tally,
-  variationTree, type GameOpening, type Line, type Openings, type Tally, type TreeItem,
+  variationTree, type GameOpening, type Line, type Openings, type Tally,
 } from '../lib/openings'
 
 export type OpeningRoute = { slug: string | null; k: number }
@@ -152,6 +155,8 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
   const node = useMemo(() => nodeAt(data, main.sans)!, [data, main])
   const tree = useMemo(() => variationTree(node), [node])
   const isFamilyOnly = !data.byName.has(name)
+  const [mode, setMode] = useState<'overview' | 'learn'>('overview')
+  const [progress, setProgress] = useState(loadProgress)
 
   // The board shows the main line, or a split point you clicked in the tree ("preview").
   const [preview, setPreview] = useState<string[] | null>(null)
@@ -164,7 +169,7 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
   const showPreview = (sans: string[] | null) => { setPreview(sans); setPly((sans ?? main.sans).length) }
 
   useEffect(() => {
-    if (!active) return
+    if (!active || mode !== 'overview') return
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1))
@@ -177,7 +182,7 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [active, moves.length])
+  }, [active, mode, moves.length])
 
   // Your games that reached this position, by any move order.
   const reached = useMemo(() => {
@@ -189,6 +194,16 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
 
   const others = lines.filter((l) => l !== main)
   const transpositions = main.t.map((i) => data.lines[i])
+
+  const tabs = (
+    <div className="text-tabs" role="group" aria-label="Mode">
+      <button className={mode === 'overview' ? 'on' : ''} onClick={() => setMode('overview')}>Overview</button>
+      <button className={mode === 'learn' ? 'on' : ''} onClick={() => setMode('learn')}>Learn</button>
+    </div>
+  )
+  if (mode === 'learn') {
+    return <OpeningLearn data={data} main={main} node={node} name={name} tabs={tabs} active={active} onProgress={setProgress} />
+  }
 
   return (
     <main className="layout">
@@ -212,6 +227,7 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
             <button className="ghost" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} aria-label="Flip board" title="Flip board (F)"><ArrowDownUp size={16} strokeWidth={1.6} /></button>
           </div>
         </div>
+        {tabs}
 
         <div className="note">
           <div className="label brass">{main.eco} · {main.family}</div>
@@ -236,7 +252,7 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
             <span className="mono muted tiny">{node.size - node.lines.length}</span>
           </div>
           {tree.length ? (
-            <VariationTree data={data} items={tree} family={main.family} current={preview} onPreview={showPreview} depth={0} />
+            <VariationTree data={data} items={tree} family={main.family} current={preview} onPreview={showPreview} progress={progress} depth={0} />
           ) : <p className="muted small">No named variations continue from here.</p>}
         </section>
 
@@ -293,45 +309,5 @@ function OpeningView({ data, name, k, mine, active, onLoadPgn }: ViewProps) {
         </section>
       </aside>
     </main>
-  )
-}
-
-/** Nested variations with hairline guides; named entries link to their page, split points preview on the board. */
-function VariationTree(props: { data: Openings; items: TreeItem[]; family: string; current: string[] | null; onPreview: (s: string[]) => void; depth: number }) {
-  const { data, items, family, current, onPreview, depth } = props
-  const [open, setOpen] = useState<Set<string>>(new Set())
-  const toggle = (key: string) => setOpen((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n })
-  const cur = current?.join(' ')
-  return (
-    <ul className={`vtree ${depth ? 'nested' : ''}`}>
-      {items.map((it) => {
-        const key = it.node.sans.join(' ')
-        const line = it.node.lines[0]
-        const moves = numbered(it.sans, it.node.sans.length - it.sans.length)
-        const isOpen = open.has(key)
-        const label = line ? (line.family === family && line.name.includes(': ') ? line.name.slice(family.length + 2) : line.name) : null
-        return (
-          <li key={key}>
-            <div className={`vtree-row ${cur === key ? 'on' : ''}`}>
-              {it.children.length ? (
-                <button className="ghost vtree-toggle" onClick={() => toggle(key)} aria-expanded={isOpen} aria-label={isOpen ? 'Hide variations' : 'Show variations'}>
-                  {isOpen ? <ChevronDown size={14} strokeWidth={1.6} /> : <ChevronRight size={14} strokeWidth={1.6} />}
-                </button>
-              ) : <span className="vtree-toggle" aria-hidden="true" />}
-              {line ? (
-                <a href={openingHref(line.name, data.byName.get(line.name)!.indexOf(line))} className="vtree-name">{label}</a>
-              ) : (
-                <button className="link vtree-split" onClick={() => onPreview(it.node.sans)} title="Show this position on the board">
-                  Splits {it.children.length} ways
-                </button>
-              )}
-              <button className="ghost vtree-moves mono" onClick={() => onPreview(it.node.sans)} title="Show on the board">{moves}</button>
-              {it.node.size > 1 && <span className="mono muted tiny vtree-count">{it.node.size - (line ? 1 : 0)}</span>}
-            </div>
-            {isOpen && <VariationTree {...props} items={it.children} depth={depth + 1} />}
-          </li>
-        )
-      })}
-    </ul>
   )
 }

@@ -15,6 +15,7 @@ const KEYS = {
   solved: 'matelab.myPuzzlesSolved',
   depth: 'matelab.reviewDepth',
   board: 'matelab.boardSettings',
+  openings: 'matelab.openingProgress',
 } as const
 const SYNCED = new Set<string>(Object.values(KEYS))
 
@@ -24,6 +25,7 @@ type Row = {
   my_puzzles: { id: string }[] | null
   my_puzzles_solved: string[] | null
   settings: { reviewDepth?: string; board?: unknown } | null
+  opening_progress?: { learned?: Record<string, number> } | null
 }
 
 // ---- Session store ----------------------------------------------------------------
@@ -49,7 +51,16 @@ function localRow(): Row {
     my_puzzles: getJson(KEYS.mine),
     my_puzzles_solved: getJson(KEYS.solved),
     settings: { reviewDepth: localStorage.getItem(KEYS.depth) ?? undefined, board: getJson(KEYS.board) ?? undefined },
+    opening_progress: getJson(KEYS.openings),
   }
+}
+
+type Times = { learned?: Record<string, number> }
+function mergeLatest(a?: Times | null, b?: Times | null): Times | null {
+  if (!a && !b) return null
+  const learned = { ...a?.learned }
+  for (const [k, t] of Object.entries(b?.learned ?? {})) learned[k] = Math.max(learned[k] ?? 0, t)
+  return { ...a, ...b, learned }
 }
 
 /** Combine the account's data with what this browser already has, keeping the most. */
@@ -63,6 +74,8 @@ function merge(cloud: Row, local: Row): Row {
     my_puzzles: [...byId.values()],
     my_puzzles_solved: [...new Set([...(cloud.my_puzzles_solved ?? []), ...(local.my_puzzles_solved ?? [])])],
     settings: { ...local.settings, ...cloud.settings },
+    // Learned lines from both, keeping the latest time for each.
+    opening_progress: mergeLatest(cloud.opening_progress, local.opening_progress),
   }
 }
 
@@ -73,13 +86,20 @@ function writeLocal(r: Row) {
   setLocal(KEYS.solved, r.my_puzzles_solved ? JSON.stringify(r.my_puzzles_solved) : null)
   setLocal(KEYS.depth, r.settings?.reviewDepth ?? null)
   setLocal(KEYS.board, r.settings?.board ? JSON.stringify(r.settings.board) : null)
+  setLocal(KEYS.openings, r.opening_progress ? JSON.stringify(r.opening_progress) : null)
 }
 
 // ---- Pushing changes ----------------------------------------------------------------
 let pushTimer: number | undefined
 async function push() {
   if (!session) return
-  const { error } = await supabase.from('user_data').upsert({ user_id: session.user.id, ...localRow(), updated_at: new Date().toISOString() })
+  const row: Partial<Row> = localRow()
+  let { error } = await supabase.from('user_data').upsert({ user_id: session.user.id, ...row, updated_at: new Date().toISOString() })
+  // Until supabase/schema.sql's newer columns are added, save everything else.
+  if (error && /opening_progress/.test(error.message)) {
+    delete row.opening_progress
+    ;({ error } = await supabase.from('user_data').upsert({ user_id: session.user.id, ...row, updated_at: new Date().toISOString() }))
+  }
   if (error) console.warn('MateLab: could not save to your account.', error.message)
 }
 function schedulePush() {

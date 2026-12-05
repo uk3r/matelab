@@ -136,7 +136,9 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 - Nav: Home · Review · Openings · Puzzles. All pages stay mounted; switching tabs only hides them.
 - **Openings index:** the centered column with a 44px serif heading, a search input (name or ECO code; results are ruled rows with a 19px serif name, a mono ECO code and the numbered moves), then "From your games" (the families you play, with a mono W/D/L tally and score), then A–Z sections (27px serif letter over a brass rule, mono count) with the families in three columns (two at ≤720px).
 - **Opening page:** board | report like Review. The report has "← Openings" and the step controls, a note (brass ECO · family label, serif headline), the scoresheet, **Variations**, Transpositions, other lines with the same name, and Your games. Opening pages have links (`#/openings/<name>`, `/<n>` for the nth line of a shared name); other tabs keep the address bare.
-- **Variation tree:** nested text with 1px `--rule` indent guides and lucide chevrons in `--mu`. Named entries are links (name without the family prefix, then the moves in mono `--mu`, then a mono count of lines below on the right). Where theory splits without a name, an italic brass "Splits n ways" previews that position; the previewed entry gets the 2px brass left rule.
+- **Variation tree:** nested text with 1px `--rule` indent guides and lucide chevrons in `--mu`. Named entries are links (name without the family prefix, then the moves in mono `--mu`, then a mono count of lines below on the right). Where theory splits without a name, an italic brass "Splits n ways" previews that position; the previewed entry gets the 2px brass left rule. Each named entry ends with progress marks in small mono letters (L now; P and D later), `--mu` until done, then brass.
+- **Opening page modes:** `.text-tabs` under the report-top: Overview · Learn (Practice and Drill join later).
+- **Learn:** the board faces your side and only takes moves; the report has a `.facts` grid (Side: White · Black; Lines: This line · All variations · Random), then the coach note (label in brass, or `--cls-blunder` for a wrong guess; serif headline; body; one `.primary` action). A wrong guess tints its squares in `--cls-blunder`; "Show the move" draws a brass arrow; while exploring, Stockfish's reply is the engine arrow. Below: **Continuations** at a split (rows with the 2px brass left rule on hover, eval in brass mono on the right, line count under it), **Traps & punishments** (their move in `--cls-mistake` mono, your punishment in brass mono, a "Try it" link), **Stockfish** alternatives in a mono `.tally`, the scoresheet, and "Choose a line" (the variation tree, whose names pick the line).
 - The puzzle theme list sits in the report column as wrapped text tabs with a brass underline.
 
 ---
@@ -162,6 +164,10 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 - Added the Openings tab: an A–Z index with search and "From your games", and a page for every named Lichess line with its variation tree, transpositions and your record. The opening name in Review's report links to its page; the Home entry is no longer "Coming soon".
 - Data: `tools/build_openings.mjs` also writes `public/openings-index.json` (every named line with its moves, and lines that reach the same position by another move order).
 - Back links (`.back-link`) no longer wrap on phones.
+
+**2026-12-04: Openings, phase 2: Learn (approved; the Overview tab awaits approval)**
+- Learn mode with Stockfish: plain-language move ideas, guess-your-move with explanations for wrong guesses, your own ideas evaluated, split points with an eval per continuation, traps found among the opponent's natural mistakes (with a punish-it quiz), transpositions, and lines-learned progress (synced as `opening_progress`).
+- The opening page gained an Overview tab next to Learn, to keep the phase 1 page.
 
 **2026-12-04: board interaction (approved)**
 - Added click-to-move with legal-move dots and capture rings. Dragging lifts the piece immediately, at normal size and with no ghost, and drawn arrows show only on release.

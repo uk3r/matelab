@@ -9,7 +9,7 @@ export type EngineLine = Score & {
   pv: string[] // UCI moves, e.g. "e2e4"
 }
 
-export type AnalyzeOptions = { depth: number; multiPv?: number }
+export type AnalyzeOptions = { depth: number; multiPv?: number; moves?: string[] } // moves: only search these (UCI)
 
 type Job = {
   fen: string
@@ -93,7 +93,7 @@ export class Engine {
       this.multiPv = mpv
     }
     this.worker.postMessage(`position fen ${job.fen}`)
-    this.worker.postMessage(`go depth ${job.opts.depth}`)
+    this.worker.postMessage(`go depth ${job.opts.depth}${job.opts.moves?.length ? ` searchmoves ${job.opts.moves.join(' ')}` : ''}`)
   }
 
   private handle(line: string) {

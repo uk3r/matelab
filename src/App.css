@@ -367,5 +367,31 @@ button.danger:hover { color: var(--red); text-decoration: underline; text-underl
 .vtree-split { font-style: italic; font-size: 0.875rem; }
 .vtree-moves { padding: 0; font-size: 0.78rem; color: var(--mu); font-weight: 400; text-align: left; }
 .vtree-moves:hover { color: var(--tx); }
-.vtree-count { margin-left: auto; padding-left: 8px; flex: none; }
+.vtree-end { margin-left: auto; padding-left: 8px; flex: none; display: inline-flex; gap: 8px; align-items: baseline; }
+.vtree-mark { font-size: 0.7rem; color: var(--mu); }
+.vtree-mark.done { color: var(--brass); }
 @media (max-width: 720px) { .opening-families { columns: 2; } }
+
+/* Learn: coach note tones, continuations, traps, Stockfish alternatives */
+.learn-settings { margin: 0; align-items: baseline; }
+.learn-settings dd { flex-wrap: wrap; }
+.learn-msg .label { color: var(--brass); }
+.learn-msg.bad .label { color: var(--cls-blunder); }
+.learn-msg .headline { margin: 0; }
+.split-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.split-list button {
+  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; text-align: left; align-items: baseline;
+  border: none; border-radius: 0; background: none; font-weight: 400; padding: 6px 0 6px 12px; border-left: 2px solid transparent;
+}
+.split-list button:hover { border-left-color: var(--brass); background: none; }
+.split-list button:hover .split-name { color: var(--brass); }
+.split-name { font-weight: 500; }
+.split-eval { grid-column: 2; grid-row: 1; color: var(--brass); font-size: 0.85rem; }
+.split-list .tiny { grid-column: 2; }
+.traps { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.traps .note { gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.traps .body { margin: 0; }
+.trap-bad { color: var(--cls-mistake); }
+.trap-good { color: var(--brass); }
+.learn-alts { margin-top: 4px; }
+.learn-alts td:last-child, .learn-alts th:last-child { text-align: left; }
