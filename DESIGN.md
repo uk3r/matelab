@@ -99,6 +99,7 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 - **Interaction** (`Board.tsx`, whenever a page passes a FEN and `onPieceDrop`):
   - **Click to move:** clicking a piece of the side to move selects it (its square gets `--sq-hi` at 55%). Legal moves show a solid dot (28% of the square) and captures a ring around the target piece (94% circle, ring about 15% of its radius, with a gap to the piece), both in `--move-hint`. Clicking a dot or ring moves; clicking the piece again or any other square deselects.
   - **Drag:** the piece lifts on press (activation distance 0), follows the pointer at its normal size, and leaves no ghost. Dots and rings show while dragging, and dropping on the start square counts as a click.
+  - **Right-click highlight:** a right-click (not an arrow drag) toggles a `--red` 50% overlay on that square. You can mark several squares; any left-click on the board, any drag or any move clears them.
   - **Drawn arrows** (right-drag) appear only on release; there's no preview while dragging.
 - **Board size:** one token, `--board-size: min(100%, 100vh − 220px, 820px)` (`App.css`), used by the board, the player rows and the puzzle header.
 
@@ -156,3 +157,6 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 
 **2026-12-04: board interaction (approved)**
 - Added click-to-move with legal-move dots and capture rings. Dragging lifts the piece immediately, at normal size and with no ghost, and drawn arrows show only on release.
+
+**2026-12-04: right-click square highlights (approved)**
+- A right-click toggles a red overlay on a square; any left-click or move clears it.

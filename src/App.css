@@ -88,6 +88,7 @@
 
 /* Board interaction: selected square, legal-move dots, capture rings */
 .sq-selected { position: absolute; inset: 0; background: color-mix(in srgb, var(--sq-hi) 55%, transparent); pointer-events: none; }
+.sq-marked { position: absolute; inset: 0; background: color-mix(in srgb, var(--red) 50%, transparent); pointer-events: none; z-index: 2; }
 .move-hint { position: absolute; inset: 0; margin: auto; pointer-events: none; z-index: 3; border-radius: 50%; }
 .move-hint.move { width: 28%; height: 28%; background: var(--move-hint); }
 .move-hint.capture { width: 94%; height: 94%; background: radial-gradient(circle closest-side, transparent 84%, var(--move-hint) 85%); }

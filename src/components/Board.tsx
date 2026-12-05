@@ -32,6 +32,16 @@ export function Board(props: { options: ChessboardOptions }) {
   const [drag, setDrag] = useState<{ square: string; fen: string } | null>(null)
   const from = movable ? ((sel?.fen === fen && sel.square) || (drag?.fen === fen && drag.square) || null) : null
 
+  // Right-click highlights: toggled per square, cleared by any left-click or when the position changes.
+  const [marks, setMarks] = useState<{ fen: string; squares: Set<string> }>({ fen: '', squares: new Set() })
+  const marked = marks.fen === fen ? marks.squares : null
+  const toggleMark = (sq: string) => {
+    const next = new Set(marked ?? [])
+    if (next.has(sq)) next.delete(sq); else next.add(sq)
+    setMarks({ fen: fen!, squares: next })
+  }
+  const clearMarks = () => { if (marked?.size) setMarks({ fen: '', squares: new Set() }) }
+
   const chess = useMemo(() => {
     if (!fen) return null
     try { return new Chess(fen) } catch { return null }
@@ -67,6 +77,7 @@ export function Board(props: { options: ChessboardOptions }) {
       <div style={{ position: 'relative', width: '100%', height: '100%' }}>
         {square === from && <span className="sq-selected" aria-hidden="true" />}
         {inner}
+        {marked?.has(square) && <span className="sq-marked" aria-hidden="true" />}
         {hint && <span className={`move-hint ${hint}`} aria-hidden="true" />}
       </div>
     )
@@ -92,7 +103,12 @@ export function Board(props: { options: ChessboardOptions }) {
           squareRenderer,
           // Only the side to move can be picked up; clicking an enemy piece then lands on onSquareClick.
           canDragPiece: ({ piece }) => !!chess && piece.pieceType[0] === chess.turn(),
-          onPieceDrag: ({ square }) => { if (square) setDrag({ square, fen: fen! }) },
+          onPieceDrag: ({ square }) => {
+            clearMarks()
+            if (square) setDrag({ square, fen: fen! })
+          },
+          // The board skips this when the right-press ended an arrow drag, so only true right-clicks mark.
+          onSquareRightClick: ({ square }) => toggleMark(square),
           onPieceDragCancel: () => setDrag(null),
           onPieceDrop: (args) => {
             const source = args.sourceSquare
@@ -106,6 +122,7 @@ export function Board(props: { options: ChessboardOptions }) {
             return o.onPieceDrop!(args)
           },
           onSquareClick: ({ square }) => {
+            clearMarks()
             if (from && targets.has(square)) move(square)
             else select(square)
           },
