@@ -99,9 +99,9 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 - **Interaction** (`Board.tsx`, whenever a page passes a FEN and `onPieceDrop`):
   - **Click to move:** clicking a piece of the side to move selects it (its square gets `--sq-hi` at 55%). Legal moves show a solid dot (28% of the square) and captures a ring around the target piece (94% circle, ring about 15% of its radius, with a gap to the piece), both in `--move-hint`. Clicking a dot or ring moves; clicking the piece again or any other square deselects.
   - **Drag:** the piece lifts on press (activation distance 0), follows the pointer at its normal size, and leaves no ghost. Dots and rings show while dragging, and dropping on the start square counts as a click.
-  - **Right-click highlight:** a right-click (not an arrow drag) toggles a `--red` 50% overlay on that square. You can mark several squares; any left-click on the board, any drag or any move clears them.
+  - **Right-click highlight:** a right-click (not an arrow drag) toggles a `--sq-mark` overlay (bright red at 80%, a deeper red in light mode) on that square. You can mark several squares; any left-click on the board, any drag or any move clears them.
   - **Drawn arrows** (right-drag) appear only on release; there's no preview while dragging.
-- **Board size:** one token, `--board-size: min(100%, 100vh − 220px, 820px)` (`App.css`), used by the board, the player rows and the puzzle header.
+- **Board size:** one token, `--board-size: min(100%, 100vh − 110px, 1000px)` (`App.css`) for the board plus eval bar, which fills the height under the masthead. Puzzles caps at `100vh − 170px` to leave room for its headline. On 1440×900 the boards are 752px (Review) and 730px (Puzzles).
 
 ## 6. Components and states
 
@@ -160,3 +160,6 @@ The fonts come from `@fontsource`: Cormorant 500, 600 and 500-italic; Archivo 40
 
 **2026-12-04: right-click square highlights (approved)**
 - A right-click toggles a red overlay on a square; any left-click or move clears it.
+
+**2026-12-04: bigger board, stronger highlight (approved)**
+- The step controls moved from under the board to the top of the report column, next to "← Games". The masthead is 52px tall, the page padding 16px and the board column gaps 8px. Right-click highlights use `--sq-mark`.

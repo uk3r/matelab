@@ -302,19 +302,21 @@ export default function ReviewPage({ active, onPractice, ref }: Props) {
           </div>
         </div>
         {player(topIsBlack ? 'White' : 'Black')}
-        <div className="controls">
-          <button className="ghost" onClick={() => goTo(0)} aria-label="Start" title="Start (Home)"><ChevronFirst size={18} strokeWidth={1.6} /></button>
-          <button className="ghost" onClick={() => step(-1)} aria-label="Previous move" title="Back (←)"><ChevronLeft size={18} strokeWidth={1.6} /></button>
-          <button className="ghost" onClick={() => step(1)} aria-label="Next move" title="Forward (→)"><ChevronRight size={18} strokeWidth={1.6} /></button>
-          <button className="ghost" onClick={() => goTo(game.moves.length)} aria-label="End" title="End (End)"><ChevronLast size={18} strokeWidth={1.6} /></button>
-          <span className="controls-sep" aria-hidden="true" />
-          <button className="ghost" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} aria-label="Flip board" title="Flip board (F)"><ArrowDownUp size={16} strokeWidth={1.6} /></button>
-        </div>
         {loadError && <p className="error small">{loadError}</p>}
       </section>
 
       <aside className="report">
-        <button className="link back-link" onClick={() => setPicking(true)}>← Games</button>
+        <div className="report-top">
+          <button className="link back-link" onClick={() => setPicking(true)}>← Games</button>
+          <div className="controls">
+            <button className="ghost" onClick={() => goTo(0)} aria-label="Start" title="Start (Home)"><ChevronFirst size={18} strokeWidth={1.6} /></button>
+            <button className="ghost" onClick={() => step(-1)} aria-label="Previous move" title="Back (←)"><ChevronLeft size={18} strokeWidth={1.6} /></button>
+            <button className="ghost" onClick={() => step(1)} aria-label="Next move" title="Forward (→)"><ChevronRight size={18} strokeWidth={1.6} /></button>
+            <button className="ghost" onClick={() => goTo(game.moves.length)} aria-label="End" title="End (End)"><ChevronLast size={18} strokeWidth={1.6} /></button>
+            <span className="controls-sep" aria-hidden="true" />
+            <button className="ghost" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} aria-label="Flip board" title="Flip board (F)"><ArrowDownUp size={16} strokeWidth={1.6} /></button>
+          </div>
+        </div>
         {/* ---- Current move, written like a coach's note ---- */}
         {progress && (
           <div className="progress" role="status">

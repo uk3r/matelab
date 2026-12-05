@@ -4,7 +4,7 @@
 /* ---- Masthead ------------------------------------------------------------ */
 .masthead {
   display: flex; align-items: center; gap: 24px;
-  padding: 16px 24px; border-bottom: 1px solid var(--rule);
+  padding: 10px 24px; border-bottom: 1px solid var(--rule);
 }
 .wordmark { font-family: var(--serif); font-weight: 600; font-size: 26px; letter-spacing: 0.005em; line-height: 1; }
 .masthead-rule { width: 28px; height: 1px; background: var(--brass); }
@@ -20,7 +20,7 @@
 .nav button.on { color: var(--tx); border-bottom-color: var(--brass); }
 .theme-toggle { margin-left: auto; color: var(--mu); }
 
-:root { --board-size: min(100%, calc(100vh - 220px), 820px); }
+:root { --board-size: min(100%, calc(100vh - 110px), 1000px); } /* board + eval bar fill the height under the masthead */
 
 /* ---- Page grid ------------------------------------------------------------- */
 .layout {
@@ -28,7 +28,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 400px;
   gap: 36px;
-  padding: 24px 24px 36px;
+  padding: 16px 24px;
   align-items: start;
 }
 
@@ -40,7 +40,8 @@
 /* ---- Sidebar (games) ------------------------------------------------------ */
 .sources { display: flex; flex-direction: column; gap: 12px; }
 .sources .section-head:not(:first-child) { margin-top: 16px; }
-.back-link { align-self: flex-start; font-size: 0.875rem; }
+.report-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.back-link { font-size: 0.875rem; }
 .home-cta { align-self: flex-start; margin-top: 8px; }
 .inline-form { display: flex; gap: 8px; }
 .gamelist { list-style: none; margin: 0; padding: 0; }
@@ -65,7 +66,7 @@
 .paste textarea { font-family: var(--mono); font-size: 0.8rem; }
 
 /* ---- Board column ----------------------------------------------------------- */
-.center { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .board-wrap { display: flex; gap: 12px; width: var(--board-size); }
 .board { flex: 1; aspect-ratio: 1; }
 .player {
@@ -88,7 +89,7 @@
 
 /* Board interaction: selected square, legal-move dots, capture rings */
 .sq-selected { position: absolute; inset: 0; background: color-mix(in srgb, var(--sq-hi) 55%, transparent); pointer-events: none; }
-.sq-marked { position: absolute; inset: 0; background: color-mix(in srgb, var(--red) 50%, transparent); pointer-events: none; z-index: 2; }
+.sq-marked { position: absolute; inset: 0; background: var(--sq-mark); pointer-events: none; z-index: 2; }
 .move-hint { position: absolute; inset: 0; margin: auto; pointer-events: none; z-index: 3; border-radius: 50%; }
 .move-hint.move { width: 28%; height: 28%; background: var(--move-hint); }
 .move-hint.capture { width: 94%; height: 94%; background: radial-gradient(circle closest-side, transparent 84%, var(--move-hint) 85%); }
@@ -199,11 +200,11 @@
 .theme-index.inline { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .theme-index.inline button { width: auto; padding: 2px 0; border-left: none; border-bottom: 1px solid transparent; }
 .theme-index.inline button.on { border-bottom-color: var(--brass); }
-.puzzle-head { width: var(--board-size); display: flex; flex-direction: column; gap: 2px; min-height: 58px; }
+.puzzle-head { width: min(var(--board-size), calc(100vh - 170px)); display: flex; flex-direction: column; gap: 2px; min-height: 58px; }
 .puzzle-head .headline { margin: 0; }
 .puzzle-head.wrong .headline { color: var(--red); }
 .puzzle-head.solved .headline { color: var(--brass); }
-.puzzle-board { width: var(--board-size); }
+.puzzle-board { width: min(var(--board-size), calc(100vh - 170px)); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .result-delta { font-family: var(--serif); font-size: 44px; line-height: 1; font-weight: 500; }
 .result-delta.gain { color: var(--brass); }

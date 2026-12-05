@@ -18,6 +18,7 @@
   --eval-white: #efe4d2;
   --eval-black: #0d0907;
   --badge-ink: #fff;
+  --sq-mark: rgba(229, 83, 63, 0.8);
   --arrow-best: rgba(111, 176, 78, 0.85);
   --arrow-engine: rgba(91, 147, 214, 0.8);
   /* Move classes: greens for good moves, warm brown for book, yellow → red for errors */
@@ -53,6 +54,7 @@
   --sq-hi: #d9b75a;
   --eval-white: #fbf6ec;
   --eval-black: #2a1c12;
+  --sq-mark: rgba(210, 64, 44, 0.8);
   --arrow-best: rgba(63, 138, 38, 0.82);
   --arrow-engine: rgba(47, 101, 173, 0.78);
   --cls-brilliant: #12877a;
