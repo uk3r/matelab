@@ -13,7 +13,7 @@ import './App.css'
 type Tab = 'home' | 'review' | 'puzzles' | 'account' | 'settings' | 'about'
 
 // The public source code (AGPL). Set once the repository exists.
-const REPO_URL: string | null = null
+const REPO_URL: string | null = 'https://github.com/uk3r/matelab'
 const TABS: { key: Tab; label: string }[] = [
   { key: 'home', label: 'Home' },
   { key: 'review', label: 'Review' },
